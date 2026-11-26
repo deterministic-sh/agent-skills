@@ -132,23 +132,24 @@ A successful response has this shape (HTTP 200 / MCP `isError: false`):
 
 **Overall status meanings:**
 
-| `report.summary.overall_status` | `report.recommendation.action` | Meaning                                                                     |
-| ------------------------------- | ------------------------------ | --------------------------------------------------------------------------- |
-| `pass`                          | `accept`                       | All checks passed; report is consistent with claimed parameters             |
-| `fail`                          | `reject`                       | One or more checks failed; do not treat results as validated                |
-| `uncertain`                     | `escalate`                     | Checks ran but could not reach a definitive verdict; human review warranted |
+| `report.summary.overall_status` | `report.recommendation.action` | Meaning                                                                                                           |
+| ------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `pass`                          | `accept`                       | All checks passed; report is consistent with claimed parameters                                                   |
+| `fail`                          | `reject`                       | One or more checks failed; do not treat results as validated                                                      |
+| `uncertain`                     | `escalate`                     | Checks ran but could not reach a definitive verdict; human review warranted                                       |
+| `uncertain`                     | `accept`                       | Something passed, nothing failed, and a check could not run on the data sent; not validated until that check runs |
 
-`overall_status: pass` does **not** guarantee `accept`: a check that refused a parameter you supplied is `not_run` with `not_run_reason: invalid_parameter`, which leaves the status `pass` but routes the recommendation to `escalate` and names the check in `escalation_triggers`. Route on `recommendation.action`, not on `overall_status`.
+`overall_status: pass` means every check that did not run was silent (`missing_required_artifact`, `not_configured`, `not_applicable`). A `not_run` with any other reason, such as `missing_required_field`, `missing_parameter`, `invalid_parameter` or `degenerate_evidence`, beside a `pass` makes `overall_status` and its claim `uncertain`. The recommendation does not weigh those reasons yet: `invalid_parameter` and `unknown_material_id` route it to `escalate` (naming the check in `escalation_triggers`), and the others leave it at `accept`. So read both fields: do not treat `uncertain` with `accept` as validated.
 
 **Per-check `status` values:**
 
-| Value       | Meaning                                                                      |
-| ----------- | ---------------------------------------------------------------------------- |
-| `pass`      | Check succeeded                                                              |
-| `fail`      | Check detected an inconsistency or violation                                 |
-| `uncertain` | Check ran but could not determine a verdict (e.g. insufficient evidence)     |
-| `not_run`   | Check was skipped (domain/regime not applicable, or dependency check failed) |
-| `timeout`   | Check exceeded its time budget; treated as `uncertain` for claim derivation  |
+| Value       | Meaning                                                                     |
+| ----------- | --------------------------------------------------------------------------- |
+| `pass`      | Check succeeded                                                             |
+| `fail`      | Check detected an inconsistency or violation                                |
+| `uncertain` | Check ran but could not determine a verdict (e.g. insufficient evidence)    |
+| `not_run`   | Check did not run; `not_run_reason` says whether it was skipped or blocked  |
+| `timeout`   | Check exceeded its time budget; treated as `uncertain` for claim derivation |
 
 When reporting results, list `fail` checks first, then `uncertain`, then `timeout`.
 
