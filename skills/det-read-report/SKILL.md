@@ -132,14 +132,14 @@ A successful response has this shape (HTTP 200 / MCP `isError: false`):
 
 **Overall status meanings:**
 
-| `report.summary.overall_status` | `report.recommendation.action` | Meaning                                                                                                           |
-| ------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `pass`                          | `accept`                       | All checks passed; report is consistent with claimed parameters                                                   |
-| `fail`                          | `reject`                       | One or more checks failed; do not treat results as validated                                                      |
-| `uncertain`                     | `escalate`                     | Checks ran but could not reach a definitive verdict; human review warranted                                       |
-| `uncertain`                     | `accept`                       | Something passed, nothing failed, and a check could not run on the data sent; not validated until that check runs |
+| `report.summary.overall_status` | `report.recommendation.action` | Meaning                                                                                                                |
+| ------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `pass`                          | `accept`                       | Every check that ran passed and every check that did not run was silent; report is consistent with claimed parameters  |
+| `fail`                          | `reject`                       | One or more checks failed; do not treat results as validated                                                           |
+| `uncertain`                     | `escalate`                     | Checks ran but could not reach a definitive verdict, or a check could not run on the data sent; human review warranted |
+| `not_run`                       | `escalate`                     | No check ran; nothing was validated                                                                                    |
 
-`overall_status: pass` means every check that did not run was silent (`missing_required_artifact`, `not_configured`, `not_applicable`). A `not_run` with any other reason, such as `missing_required_field`, `missing_parameter`, `invalid_parameter` or `degenerate_evidence`, beside a `pass` makes `overall_status` and its claim `uncertain`. The recommendation does not weigh those reasons yet: `invalid_parameter` and `unknown_material_id` route it to `escalate` (naming the check in `escalation_triggers`), and the others leave it at `accept`. So read both fields: do not treat `uncertain` with `accept` as validated.
+`overall_status: pass` means every check that did not run was silent (`missing_required_artifact`, `not_configured`, `not_applicable`). A `not_run` with any other reason, such as `missing_required_field`, `missing_parameter`, `invalid_parameter` or `degenerate_evidence`, beside a `pass` makes `overall_status` and its claim `uncertain`. Such a check also routes the recommendation to `escalate` and is named in `escalation_triggers`, so the two fields always agree: `accept` only with `pass`, `reject` only with `fail`, `escalate` with `uncertain` or `not_run`.
 
 **Per-check `status` values:**
 
