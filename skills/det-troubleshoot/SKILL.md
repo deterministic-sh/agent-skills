@@ -132,13 +132,20 @@ Verify with `det auth whoami` (CLI) or by checking whether `$DETERMINISTIC_API_K
 }
 ```
 
-The `POST /api/v1/validate` body cap is **2 MiB**. If evidence files push the bundle over that limit:
+The `POST /api/v1/validate` body cap is **per plan**: 2 MiB on Free, 4 MiB on Team, 10 MiB on Scale (the `message` reports the caller's cap). If evidence pushes the bundle over that limit:
 
-1. Upload large evidence files separately using `det-stage-artifact` (`POST /api/artifacts/staging`).
-2. Replace the inline `value` in the evidence item with `"uri": "r2-artifact://<requestId>/<artifactId>"`.
-3. Re-submit the bundle — it will now be under the cap.
+1. Reduce the evidence with `det-extract` (coarser surface, fewer fields, a probe line), or drop evidence items the checks do not need.
+2. Re-submit the bundle once it fits.
 
-For `POST /api/artifacts/staging`, the per-artifact cap is 100 MiB and the request body cap is 101 MiB.
+Staged uploads (`det-stage-artifact`, `POST /api/artifacts/staging`) are not currently available: the endpoint answers `404` on every plan, so they are not a way around the cap.
+
+### 400 `invalid_request` at `evidence.N.value`
+
+```jsonc
+{ "path": "evidence.0.value", "message": "inline value exceeds 1048576 bytes (got 1500002). One inline evidence item is limited to 1 MiB on every plan; reduce the table (fewer rows, columns or digits). Splitting one table across items does not help: items are not recombined." }
+```
+
+One evidence item's `value`, serialized as JSON, is over the inline limit: 1 MiB (1,048,576 bytes) on every plan, whatever the plan's body cap. Reduce that table with `det-extract` (fewer rows, fewer columns, fewer digits) until it fits. Splitting it across several evidence items does not help: items are not recombined, a check reads one table per role, and the other pieces would be accepted but left unchecked.
 
 ### 429 `rate_limited`
 
@@ -153,7 +160,7 @@ Rate limits:
 
 - `POST /api/v1/validate` and `GET /api/v1/reports/:id`: 100 requests per minute per API key (enforced by Better Auth).
 - `GET /api/v1/reports` (listing): 600 requests per minute per owner across all auth modes.
-- `POST /api/artifacts/staging`: per-actor hourly attempt window (check `Retry-After`).
+- `POST /api/artifacts/staging`: not currently available (answers `404`).
 
 ### 500 `internal`
 
@@ -200,7 +207,7 @@ For scope failures and internal errors, only `content[0].text` is set.
 | JSON-RPC code | Name                                    | When                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-32600`      | `InvalidRequest`                        | Missing required OAuth scope. `validate` and `read-report` require the `validate` scope; `submit-feedback` requires `feedback:write`; `list-feedback-candidates` requires `feedback:read`; `create_requirement_set`, `create_requirement_draft` and `discard_requirement_draft` require `requirements:write`; `list_requirement_sets`, `list_requirement_revisions` and `read_requirement_revision` require `requirements:read`. |
-| `-32602`      | `InvalidParams`                         | Tool arguments exceed 2 MiB, or the `validate` arguments do not match `ValidationRequestSchema`. Check `structuredContent.error.fieldErrors`.                                                                                                                                                                                                                                                                                    |
+| `-32602`      | `InvalidParams`                         | Tool arguments exceed the plan's body cap, or the `validate` arguments do not match `ValidationRequestSchema` (including an evidence item over the 1 MiB inline limit, at `evidence.N.value`). Check `structuredContent.error.fieldErrors`.                                                                                                                                                                                      |
 | `-32001`      | `report_not_found`                      | The `reportId` does not exist or belongs to a different account (unified-404).                                                                                                                                                                                                                                                                                                                                                   |
 | `-32002`      | `idempotency_conflict_payload_mismatch` | The same `idempotencyKey` was submitted before with a different payload. Use a new `idempotencyKey` for a different feedback event.                                                                                                                                                                                                                                                                                              |
 | `-32603`      | `InternalError`                         | Repository or service failure. `data.correlationId` carries the pivot id for support escalation.                                                                                                                                                                                                                                                                                                                                 |
@@ -229,11 +236,7 @@ Every evidence item requires at minimum: `id`, `kind`, `role`, `format`, and eit
 
 ### Artifact not found (`422 artifact_resolution_failed`)
 
-The `r2-artifact://` URI referenced in an evidence item could not be resolved. Causes:
-
-- The artifact was not uploaded before the bundle was submitted.
-- The `requestId` or `artifactId` in the URI does not match what was returned by `POST /api/artifacts/staging`.
-- The artifact was uploaded as non-retained (`retain=false`) and the staging request already completed — re-upload with `retain=true`.
+The `r2-artifact://` URI referenced in an evidence item could not be resolved. Staged uploads are not currently available on any plan, so every `r2-artifact://` reference fails this way today. Send the evidence inline in `value` instead, reduced with `det-extract` if an item is over the 1 MiB inline limit.
 
 ---
 

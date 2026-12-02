@@ -7,8 +7,9 @@ description: >-
   verify, when it needs to check physical plausibility, when it needs an
   auditable receipt for a validation run, or when another agent asks it to
   validate simulation output. Supports CLI, HTTP, and MCP transports; prefers
-  CLI when available. Do NOT use for file uploads >2 MiB — use det-stage-artifact
-  first and reference the returned URI in the bundle.
+  CLI when available. Evidence goes inline: each evidence item is limited to
+  1 MiB on every plan, and staged uploads (det-stage-artifact) are not currently
+  available, so reduce larger tables with det-extract first.
 ---
 
 # det-validate
@@ -25,7 +26,7 @@ Submit a `ValidationRequest` bundle to Deterministic and interpret the resulting
 
 **Do not use when:**
 
-- Evidence files are larger than 2 MiB — stage them first with `det-stage-artifact`, then reference the artifact URIs here.
+- An evidence table is over the inline limit (1 MiB per evidence item, on every plan): reduce it with `det-extract` first. Staged uploads (`det-stage-artifact`) are not currently available, and splitting one table across items does not help because items are not recombined.
 - You only need to assemble the bundle, not submit it — use `det-prepare-bundle`.
 - You want to retrieve a previously run report — use `det read-report <id>` or `GET /api/v1/reports/:id`.
 
@@ -94,7 +95,7 @@ Content-Type: application/json
 <ValidationRequest JSON body>
 ```
 
-Body cap: **2 MiB**. Larger bodies return `413 payload_too_large` before JSON parsing.
+Body cap: **per plan**, 2 MiB on Free, 4 MiB on Team, 10 MiB on Scale. Larger bodies return `413 payload_too_large` before JSON parsing. Each evidence item's `value`, serialized as JSON, is also limited to **1 MiB** on every plan; an item over it returns `400 invalid_request` at `evidence.N.value` with a message starting `inline value exceeds 1048576 bytes`.
 
 Optional: supply `X-Correlation-Id` to track the request in logs.
 
@@ -193,23 +194,23 @@ Inferred provenance can only lower or cap confidence — it never raises a verdi
 
 ### HTTP status codes
 
-| Status                  | Code                         | Action                                                                                                                                              |
-| ----------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `200`                   | —                            | Parse `report`.                                                                                                                                     |
-| `400 invalid_request`   | —                            | Fix `fieldErrors`. Check `invalid_context_provenance_path` / `invalid_context_provenance_conflict` for provenance issues.                           |
-| `401`                   | —                            | Set or refresh the API key.                                                                                                                         |
-| `413 payload_too_large` | —                            | Bundle exceeds 2 MiB. Stage large evidence files with `det-stage-artifact`.                                                                         |
-| `422 invalid_request`   | `artifact_resolution_failed` | The artifact URI was not found. Confirm `retain=true` was used during staging and the `requestId`/`artifactId` match.                               |
-| `422 invalid_request`   | `declared_format_mismatch`   | The declared `format` does not match the artifact's byte signature. Omit `format` to let the engine detect it, or re-upload with the correct label. |
-| `500 internal`          | —                            | Retry once. Use `correlationId` to report the incident.                                                                                             |
+| Status                  | Code                         | Action                                                                                                                                                                                                                                                                         |
+| ----------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `200`                   | —                            | Parse `report`.                                                                                                                                                                                                                                                                |
+| `400 invalid_request`   | —                            | Fix `fieldErrors`. Check `invalid_context_provenance_path` / `invalid_context_provenance_conflict` for provenance issues. At `evidence.N.value` (`inline value exceeds 1048576 bytes`): reduce that table with `det-extract` (splitting one table across items does not help). |
+| `401`                   | —                            | Set or refresh the API key.                                                                                                                                                                                                                                                    |
+| `413 payload_too_large` | —                            | Bundle exceeds the plan's body cap. Reduce the evidence with `det-extract` (staged uploads are not currently available).                                                                                                                                                       |
+| `422 invalid_request`   | `artifact_resolution_failed` | The artifact URI was not found. Staged uploads are not currently available, so every `r2-artifact://` reference fails; send the evidence inline.                                                                                                                               |
+| `422 invalid_request`   | `declared_format_mismatch`   | The declared `format` does not match the artifact's byte signature. Omit `format` to let the engine detect it, or re-upload with the correct label.                                                                                                                            |
+| `500 internal`          | —                            | Retry once. Use `correlationId` to report the incident.                                                                                                                                                                                                                        |
 
 ### MCP JSON-RPC errors
 
-| Code     | Name             | Action                                                                                               |
-| -------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
-| `-32600` | `InvalidRequest` | Missing `validate` scope. Re-authorize with the `validate` scope.                                    |
-| `-32602` | `InvalidParams`  | Arguments exceed 2 MiB or fail `ValidationRequestSchema`. Fix `structuredContent.error.fieldErrors`. |
-| `-32603` | `InternalError`  | Repository failure after service completion. Use `data.correlationId` to report.                     |
+| Code     | Name             | Action                                                                                                                                                                                   |
+| -------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-32600` | `InvalidRequest` | Missing `validate` scope. Re-authorize with the `validate` scope.                                                                                                                        |
+| `-32602` | `InvalidParams`  | Arguments exceed the plan's body cap or fail `ValidationRequestSchema` (including an item over the 1 MiB inline limit at `evidence.N.value`). Fix `structuredContent.error.fieldErrors`. |
+| `-32603` | `InternalError`  | Repository failure after service completion. Use `data.correlationId` to report.                                                                                                         |
 
 Service-level failures (the engine ran but the submission was invalid) return a `CallToolResult` with `isError: true` and `structuredContent.error`, not a JSON-RPC protocol error.
 

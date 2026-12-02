@@ -119,17 +119,17 @@ Do not put the API key in a URL, shell history line, or script argument. Use the
 
 Use these skills for each phase of the validation workflow:
 
-| Skill                | Transport          | Use for                                                                  |
-| -------------------- | ------------------ | ------------------------------------------------------------------------ |
-| `det-auth`           | CLI                | Configure, verify, or clear API credentials.                             |
-| `det-prepare-bundle` | local (no network) | Assemble a `ValidationRequest` JSON bundle from simulation output files. |
-| `det-stage-artifact` | HTTP               | Upload evidence files larger than 2 MiB before submitting a bundle.      |
-| `det-validate`       | CLI / HTTP / MCP   | Submit a validation bundle and receive a structured report.              |
-| `det-validate-quick` | CLI / HTTP         | Spot-check a ready bundle — or the bundled sample when there is none.    |
-| `det-list-reports`   | HTTP               | List and filter historical validation reports.                           |
-| `det-troubleshoot`   | CLI / HTTP / MCP   | Diagnose errors, decode exit codes, and handle rate limits.              |
+| Skill                | Transport          | Use for                                                                                       |
+| -------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
+| `det-auth`           | CLI                | Configure, verify, or clear API credentials.                                                  |
+| `det-prepare-bundle` | local (no network) | Assemble a `ValidationRequest` JSON bundle from simulation output files.                      |
+| `det-stage-artifact` | HTTP               | Not currently available (staged uploads answer `404`); reduce evidence to fit inline instead. |
+| `det-validate`       | CLI / HTTP / MCP   | Submit a validation bundle and receive a structured report.                                   |
+| `det-validate-quick` | CLI / HTTP         | Spot-check a ready bundle — or the bundled sample when there is none.                         |
+| `det-list-reports`   | HTTP               | List and filter historical validation reports.                                                |
+| `det-troubleshoot`   | CLI / HTTP / MCP   | Diagnose errors, decode exit codes, and handle rate limits.                                   |
 
-The primary workflow for most agents is: `det-prepare-bundle` → (optional `det-stage-artifact` for large files) → `det-validate` → inspect report.
+The primary workflow for most agents is: `det-prepare-bundle` → `det-validate` → inspect report. Evidence goes inline: each evidence item is limited to 1 MiB on every plan, so reduce a larger table with `det-extract` first (staged uploads are not currently available).
 
 ### Step 5 — Run a test validation
 

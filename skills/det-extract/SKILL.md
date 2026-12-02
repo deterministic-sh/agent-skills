@@ -5,10 +5,11 @@ description: >-
   Deterministic-compliant Parquet extract plus an evidence schema sidecar,
   entirely on the local machine. Use when you have solver output and an audited
   design-partner installation of the deterministic-extract reducer, before
-  det-stage-artifact and det-prepare-bundle. The reducer is not publicly
-  distributed; without it, author CSV, JSON or Parquet evidence tables yourself
-  and go to det-prepare-bundle. Do NOT use when you already have a compliant
-  parquet/CSV extract — go straight to det-stage-artifact. Runs client-side and
+  det-prepare-bundle, and to reduce a table until it fits the 1 MiB per inline
+  evidence item limit. The reducer is not publicly distributed; without it,
+  author CSV, JSON or Parquet evidence tables yourself and go to
+  det-prepare-bundle. Do NOT use when you already have a compliant extract
+  that fits inline — go straight to det-prepare-bundle. Runs client-side and
   produces no network traffic; raw simulation data never leaves the machine.
 ---
 
@@ -56,7 +57,7 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 
 **Do not use when:**
 
-- You already have a compliant `parquet`/`csv` extract — go to `det-stage-artifact`.
+- You already have a compliant extract that fits inline — go to `det-prepare-bundle`. (Staged uploads are not currently available, so `det-stage-artifact` is not an option.)
 - You have no audited reducer installation — author CSV, JSON or Parquet evidence tables and go to `det-prepare-bundle`.
 - Your input is **legacy pre-2020 Fluent** `.cas`/`.dat` (non-CFF) — no open spec, unsupported. Modern Fluent CFF `.cas.h5`/`.dat.h5` is supported. Raw 10 GB–50 TB volume dumps are out of scope by design — extract a surface/probe first.
 - Your OpenFOAM case is **parallel-decomposed** (`processor0/`, `processor1/`, …) — run `reconstructPar` first, or point at the reconstructed case; the tool rejects decomposed cases rather than read a partial domain.
@@ -87,9 +88,10 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 
 5. **Confirm units + role in the schema sidecar.** The tool extracts numbers, not meaning — `units` and `role` are emitted as `null`. Fill them in (e.g. `U_x` role `velocity`, units `m/s`) before validating. CFD formats do not reliably store units; this is a required human/agent confirmation step.
 
-6. **Hand off:**
-   - Stage the parquet with `det-stage-artifact` (it exceeds inline limits) → get an `r2-artifact://` URI.
-   - Build the bundle with `det-prepare-bundle`, using the confirmed schema for the evidence item's `schema` and the staged URI for `uri`.
+6. **Hand off inline.** Staged uploads are not currently available, so the extract travels inline in the validation request:
+   - Emit inline-ready JSON with `det prepare` (or `--emit evidence-json --out -`) and build the bundle with `det-prepare-bundle`, using the confirmed schema for the evidence item's `schema` and the reduced values for `value`.
+   - Each inline evidence item's `value`, serialized as JSON, may be at most 1 MiB (1,048,576 bytes) on every plan, and the whole request must fit your plan's body cap. If the extract is larger, re-run with a coarser `--surface`, fewer `--fields`, or a `--probe` line until it fits.
+   - Do not split one table across evidence items: items are not recombined, so a check would read one piece and leave the rest unchecked.
 
 ## Output interpretation
 
@@ -126,7 +128,7 @@ deterministic-extract case.vtu --surface body --fields p,U --out body.parquet
 # -> body.parquet.schema.json (confirm units: p=Pa, U_*=m/s; role: U_*=velocity)
 ```
 
-Then: `det-stage-artifact body.parquet` → `r2-artifact://…`, and `det-prepare-bundle` using the confirmed schema.
+Then: `det prepare case.vtu --surface body --fields p,U --domain fluid-simulation …` (or `det-prepare-bundle` with the confirmed schema) to send the reduced values inline. Staged uploads are not currently available.
 
 ### Example 2 — centerline probe line
 

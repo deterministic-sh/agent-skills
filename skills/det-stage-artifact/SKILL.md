@@ -1,15 +1,26 @@
 ---
 name: det-stage-artifact
 description: >-
-  Upload a large evidence file to Deterministic staging so it can be referenced
-  in a validation request. Use when an evidence file is too large to inline in
-  the validation request body (>2 MiB, or when the combined bundle would exceed
-  2 MiB). Use retain=true for any artifact that will be referenced in a
-  subsequent POST /api/v1/validate call. Do NOT use for small evidence that fits
-  inline, and do NOT stage secrets or credentials files.
+  Staged uploads are not currently available: the staging endpoint answers 404
+  on every plan, so do NOT select this skill today. Evidence goes inline in the
+  validation request; reduce a table that is over the 1 MiB per inline evidence
+  item limit (det-extract) instead of staging it. Kept for when staging returns:
+  upload a large evidence artifact to Deterministic staging so it can be
+  referenced in a validation request, with retain=true for any artifact a later
+  POST /api/v1/validate call references. Never stage secrets or credentials files.
 ---
 
 # det-stage-artifact
+
+> **Staged uploads are not currently available.** They are gated off on every plan:
+> `POST /api/artifacts/staging` answers `404`, and an `r2-artifact://` reference in a
+> validation request fails as `artifact_resolution_failed`. Do not use this skill. Send
+> evidence inline instead: each evidence item's `value` may be at most 1 MiB (1,048,576
+> bytes of serialized JSON) on every plan, inside the plan's request body cap (2 MiB on
+> Free, 4 MiB on Team, 10 MiB on Scale). Reduce a larger table with `det-extract` (coarser
+> surface, fewer fields, a probe line). Do not split one table across evidence items:
+> items are not recombined, so the other pieces would go unchecked. This skill is kept for
+> when staged uploads return.
 
 Upload an evidence file to the Deterministic staging endpoint (`POST /api/artifacts/staging`) and get back an artifact URI to reference in your validation bundle.
 
@@ -17,13 +28,13 @@ Upload an evidence file to the Deterministic staging endpoint (`POST /api/artifa
 
 **Use when:**
 
-- An individual evidence file is larger than 2 MiB, or the combined bundle would exceed the 2 MiB body cap.
+- Staged uploads are available again (they are not currently available) and an evidence file is too large to send inline.
 - You need to reference the file from an `evidence` item using `uri: "r2-artifact://<requestId>/<artifactId>"`.
 - The file is in a supported format: `csv`, `json`, `parquet`, or `hdf5` (HDF5 is gated in production — check with the server if unsupported format errors appear).
 
 **Do not use when:**
 
-- The evidence value fits inline (under 2 MiB total bundle). Just embed it in the `evidence[].value` field.
+- The evidence value fits inline (each item within 1 MiB, the bundle within your plan's body cap). Just embed it in the `evidence[].value` field.
 - The file is not simulation evidence (no staging of source code, configs, or any file on the denylist below).
 
 ## Prerequisites
@@ -38,7 +49,7 @@ This skill uses HTTP only (`POST /api/artifacts/staging`). There is no MCP or CL
 
 ## Steps
 
-1. **Check the file.** Verify the file is not on the denylist (see below). Check its byte size. If the file is larger than 100 MiB, it cannot be staged — ask the caller to provide a smaller excerpt or split the file.
+1. **Check the file.** Verify the file is not on the denylist (see below). Check its byte size. If the file is larger than 100 MiB, it cannot be staged — ask the caller to provide a smaller, reduced excerpt.
 
 2. **Confirm for large uploads.** If the file is larger than **10 MiB**, confirm with the caller before proceeding. State the file name and byte size.
 

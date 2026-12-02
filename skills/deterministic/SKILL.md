@@ -33,21 +33,21 @@ This skill does not implement validation logic, API calls, or parameter inferenc
 
 ## Routing table
 
-| User intent             | Trigger phrases                                                                                                          | Target sub-skill          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| Extract from sim output | "convert my VTK/VTU", "extract a surface/probe to parquet", "make an evidence extract from my CFD output"                | `det-extract`             |
-| Submit / validate       | "validate", "check this", "run deterministic on", "verify", "submit for validation"                                      | `det-validate`            |
-| Quick submit            | "quick check", "single-shot validate", "just run the bundle"                                                             | `det-validate-quick`      |
-| Prepare bundle          | "prepare a bundle", "build evidence", "assemble validation request", "what should I include in the bundle"               | `det-prepare-bundle`      |
-| Stage artifact          | "upload a large file", "stage evidence", "this file is over 2 MiB"                                                       | `det-stage-artifact`      |
-| Read report             | "fetch report", "show me report X", "get report by ID"                                                                   | `det-read-report`         |
-| Interpret results       | "is this safe to ship", "what failed", "what do these results mean", "should I block on this", "interpret these results" | `det-interpret-results`   |
-| List reports            | "list reports", "show recent runs", "what have I submitted"                                                              | `det-list-reports`        |
-| Submit feedback         | "submit feedback", "override this check", "confirm this verdict", "annotate"                                             | `det-submit-feedback`     |
-| Feedback stats          | "feedback candidates", "rule tuning data", "what checks are overridden"                                                  | `det-feedback-candidates` |
-| Auth                    | "log in", "log out", "set my API key", "who am I", "auth setup"                                                          | `det-auth`                |
-| Onboard                 | "first time", "get started", "set up deterministic", "help me start", "what is deterministic", "help", "what can you do" | `det-onboard`             |
-| Troubleshoot            | "error", "not working", "failing", "401", "rate limited", "exit code", "what does this error mean"                       | `det-troubleshoot`        |
+| User intent             | Trigger phrases                                                                                                          | Target sub-skill                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Extract from sim output | "convert my VTK/VTU", "extract a surface/probe to parquet", "make an evidence extract from my CFD output"                | `det-extract`                                                                                                             |
+| Submit / validate       | "validate", "check this", "run deterministic on", "verify", "submit for validation"                                      | `det-validate`                                                                                                            |
+| Quick submit            | "quick check", "single-shot validate", "just run the bundle"                                                             | `det-validate-quick`                                                                                                      |
+| Prepare bundle          | "prepare a bundle", "build evidence", "assemble validation request", "what should I include in the bundle"               | `det-prepare-bundle`                                                                                                      |
+| Large evidence          | "upload a large file", "stage evidence", "this table is over the inline limit"                                           | `det-extract` (reduce each item to fit 1 MiB inline; staged uploads via `det-stage-artifact` are not currently available) |
+| Read report             | "fetch report", "show me report X", "get report by ID"                                                                   | `det-read-report`                                                                                                         |
+| Interpret results       | "is this safe to ship", "what failed", "what do these results mean", "should I block on this", "interpret these results" | `det-interpret-results`                                                                                                   |
+| List reports            | "list reports", "show recent runs", "what have I submitted"                                                              | `det-list-reports`                                                                                                        |
+| Submit feedback         | "submit feedback", "override this check", "confirm this verdict", "annotate"                                             | `det-submit-feedback`                                                                                                     |
+| Feedback stats          | "feedback candidates", "rule tuning data", "what checks are overridden"                                                  | `det-feedback-candidates`                                                                                                 |
+| Auth                    | "log in", "log out", "set my API key", "who am I", "auth setup"                                                          | `det-auth`                                                                                                                |
+| Onboard                 | "first time", "get started", "set up deterministic", "help me start", "what is deterministic", "help", "what can you do" | `det-onboard`                                                                                                             |
+| Troubleshoot            | "error", "not working", "failing", "401", "rate limited", "exit code", "what does this error mean"                       | `det-troubleshoot`                                                                                                        |
 
 `det-extract` runs the `deterministic-extract` reducer, available to audited design-partner installations and not publicly distributed; without it, author CSV, JSON or Parquet tables and route to `det-prepare-bundle`.
 

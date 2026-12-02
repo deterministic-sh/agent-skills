@@ -8,8 +8,9 @@ description: >-
   the given path does not exist? Fall back to the bundled sample request
   ("det validate --sample", or the fetchable sample payload) so a first run
   still returns a real report. Do NOT use when a bundle must be assembled from
-  raw simulation files or when evidence files need staging — use
-  det-prepare-bundle and det-stage-artifact first, then det-validate-quick.
+  raw simulation files or when an evidence table is over the 1 MiB inline item
+  limit — use det-extract and det-prepare-bundle first (staged uploads are not
+  currently available), then det-validate-quick.
 ---
 
 # det-validate-quick
@@ -30,7 +31,7 @@ Submit a bundle file to Deterministic and return the verdict and failing checks.
 
 - The bundle needs to be assembled from raw simulation files — use `det-prepare-bundle` first.
   (Exception: with no data at all, the sample fallback in step 1 applies — never hand-construct a bundle.)
-- Evidence files exceed 2 MiB — stage them first with `det-stage-artifact`.
+- An evidence table is over the inline limit (1 MiB per evidence item, on every plan): reduce it with `det-extract` first. Staged uploads (`det-stage-artifact`) are not currently available.
 - You need full per-check detail or want to tune parameters — use `det-validate` instead.
 - The bundle is not yet validated against the schema — this skill submits it as-is.
 
@@ -138,14 +139,14 @@ Submit a bundle file to Deterministic and return the verdict and failing checks.
 
 ## HTTP status codes
 
-| Status | Action                                                                                 |
-| ------ | -------------------------------------------------------------------------------------- |
-| `200`  | Parse `report`.                                                                        |
-| `400`  | Bundle fails schema or provenance validation. Fix `fieldErrors` in the response.       |
-| `401`  | API key missing or invalid.                                                            |
-| `413`  | Bundle exceeds 2 MiB body cap. Stage large evidence with `det-stage-artifact`.         |
-| `422`  | Artifact URI not found or format mismatch. Verify staging was done with `retain=true`. |
-| `500`  | Server error. Retry once; report with `correlationId` if persistent.                   |
+| Status | Action                                                                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Parse `report`.                                                                                                                                                                       |
+| `400`  | Bundle fails schema or provenance validation. Fix `fieldErrors` in the response. At `evidence.N.value`, the item is over the 1 MiB inline limit: reduce that table (do not split it). |
+| `401`  | API key missing or invalid.                                                                                                                                                           |
+| `413`  | Bundle exceeds the plan's body cap. Reduce the evidence; staged uploads are not currently available.                                                                                  |
+| `422`  | Artifact URI not found or format mismatch. Staged uploads are not currently available, so send evidence inline.                                                                       |
+| `500`  | Server error. Retry once; report with `correlationId` if persistent.                                                                                                                  |
 
 ## Supported domains
 

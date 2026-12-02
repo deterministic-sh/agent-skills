@@ -25,7 +25,7 @@ Assemble a `ValidationRequest` JSON bundle from available simulation context, in
 **Do not use when:**
 
 - The bundle JSON is already complete and passes schema — go straight to `det-validate`.
-- You are uploading large evidence files (>2 MiB) — use `det-stage-artifact` for those, then reference the artifact URIs in the bundle.
+- You are looking for a way to upload large evidence files: staged uploads (`det-stage-artifact`) are not currently available. Reduce the evidence with `det-extract` until each item fits the inline limit, then come back here.
 
 ## Prerequisites
 
@@ -68,7 +68,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
    - Set `kind`: `series` for 1D indexed results, `table` for multi-column data, `scalar` for single values.
    - Set `role`: one of `primary_result` (main output), `derived_state` (residuals, convergence history), `reference` (published/expected data), or `baseline` (comparison baseline).
    - Set `format`: `json` for inline values; `csv`, `parquet`, or `hdf5` for file-backed artifacts. Omit `format` to let the engine detect it from byte signature (the engine reads the first 1024 + last 16 bytes).
-   - Keep `value` inline only if the total bundle will remain under 2 MiB. For larger files, plan to use `det-stage-artifact` and replace `value` with a `uri` field.
+   - Keep every `value` inline. Each item's `value`, serialized as JSON, may be at most 1 MiB (1,048,576 bytes) on every plan, and the whole bundle must fit the caller's plan body cap (2 MiB on Free, 4 MiB on Team, 10 MiB on Scale). For a larger table, reduce it with `det-extract` (coarser surface, fewer fields, a probe line). Do not split one table across items: items are not recombined, so a check reads one piece and leaves the rest unchecked. Staged uploads are not currently available, so a `uri` reference is not an option.
 
 6. **Formulate `claims`.** Each claim needs:
    - A unique `id`.
@@ -139,7 +139,7 @@ The bundle is ready when:
 - `ValidationRequestSchema` parse succeeds with no `fieldErrors`.
 - All inferred fields have a corresponding `context_provenance` entry.
 - No denylist files are referenced.
-- Total JSON size is ≤ 2 MiB (if larger, extract heavy evidence to artifacts).
+- Each evidence item's serialized `value` is ≤ 1 MiB, and the total JSON fits the caller's plan body cap (if not, reduce the evidence with `det-extract`).
 
 ## Examples
 
@@ -225,12 +225,16 @@ The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`.
       "id": "axial_velocity_profile",
       "kind": "series",
       "role": "primary_result",
-      "format": "csv",
+      "format": "json",
       "schema": {
         "r": "number",
         "u_axial": { "type": "number", "role": "velocity" }
       },
-      "uri": "r2-artifact://req_pipe_001/art_axial_profile"
+      "value": [
+        { "r": 0.0, "u_axial": 1.21 },
+        { "r": 0.025, "u_axial": 1.17 },
+        { "r": 0.05, "u_axial": 0.98 }
+      ]
     }
   ],
   "claims": [
@@ -244,4 +248,4 @@ The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`.
 }
 ```
 
-Note: the CSV file referenced by the artifact URI must be uploaded first via `det-stage-artifact` before this bundle is submitted.
+Note: the velocity profile goes inline in `value` (abbreviated here). Staged uploads via `det-stage-artifact` are not currently available, so an `r2-artifact://` `uri` cannot be used; reduce a long profile until the item fits the 1 MiB inline limit.
