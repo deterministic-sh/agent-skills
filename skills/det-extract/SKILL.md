@@ -64,7 +64,7 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 
 ## Prerequisites
 
-- An audited design-partner installation of `deterministic-extract`, on `PATH` or pointed at by `DETERMINISTIC_EXTRACT_BIN`. The published `det` CLI orchestrates the same reducer through `det extract`, resolving it from `DETERMINISTIC_EXTRACT_BIN`, then `PATH`, then an opt-in pinned `uvx` fetch (`--allow-uvx`) that cannot run until public distribution. See https://deterministic.sh/docs/cli/extract/
+- An audited design-partner installation of `deterministic-extract`, on `PATH` or pointed at by `DETERMINISTIC_EXTRACT_BIN`. The published `det` CLI orchestrates the same reducer through `det extract`, resolving it from `DETERMINISTIC_EXTRACT_BIN`, then `PATH`; it never fetches the reducer from a package index. See https://deterministic.sh/docs/cli/extract/
 - The commands below write `deterministic-extract` for the PATH install. If your installation is configured only through `DETERMINISTIC_EXTRACT_BIN` (the executable path), run `"${DETERMINISTIC_EXTRACT_BIN:-deterministic-extract}"` in its place, quoted so a path with spaces still works, as Step 4 shows.
 - No network access; this skill is local-only.
 
