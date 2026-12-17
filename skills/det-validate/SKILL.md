@@ -126,7 +126,7 @@ The MCP surface shares the same `ValidationRequestSchema` as HTTP. Note: `userCh
 
 If the bundle is missing fields, infer them from available context and declare provenance for each inferred value.
 
-The native solver formats in the table reach a bundle only as an extract from the `deterministic-extract` reducer (`det-extract`), available to audited design-partner installations and not publicly distributed; otherwise the caller authors CSV, JSON or Parquet evidence tables.
+The native solver formats in the table reach a bundle only as an extract from the `deterministic-extract` reducer included in `det` (`det-extract`; needs `uv`, and the first use of a format downloads its readers); a caller who already has CSV, JSON or Parquet evidence tables uses those instead.
 
 | Signal                                                                                       | Inferred field                                                                |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
