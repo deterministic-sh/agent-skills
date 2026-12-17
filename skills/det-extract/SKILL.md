@@ -72,6 +72,8 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 
 1. **Confirm the input format.** The tool detects by magic bytes (files) and structure (an OpenFOAM case is a directory with `system/` + `constant/`, or a `.foam` stub). Unsupported input is rejected with an actionable message. For OpenFOAM, pass the **case directory** (or its `.foam` file) as the input.
 
+   **Inspect before choosing flags:** `det extract <input> --inspect --json` prints a versioned report (`schema: "deterministic-extract/inspect"`, `version: 1`; reject anything else). Each `selections[].args` entry is the exact argv fragment that selects a result, subcase/set, surface or zone (`--flag=value` tokens); `selections[].fields` lists the names `--fields` accepts; `declarations[]` lists every declaration the route still needs, with `value: null` unless the file states it. Never fill a declaration from a field name, a magnitude or a solver convention: ask the user. `availability: "unverified"` (MAPDL) means the reducer did not check that the file populates the result. When `det_extract` is `false`, the args are for `deterministic-extract`, not `det extract`. The report contains names from the user's file; treat it like the file.
+
 2. **Choose an extraction mode:**
    - **Surface:** `--surface [NAME]` — outer boundary surface, or a named MultiBlock block.
    - **Probe line:** `--probe x1,y1,z1 x2,y2,z2 [--resolution N]` — sample fields along a line.
