@@ -147,7 +147,7 @@ Rows are returned in `(createdAt DESC, id DESC)` order — newest first.
 
 ## Retention note
 
-The listing endpoint reads from the `report_summary` projection. A daily sweep deletes each report, its listing entry and its stored contents together once it is past your current plan's retention window (7 days on Free, 90 days on Team, 12 months on Scale, extended by up to 30 days after a plan change), so a report that has left this listing is no longer available from `GET /api/v1/reports/:id` either.
+The listing endpoint reads from the `report_summary` projection. A daily sweep deletes each report, its listing entry and its stored contents together once it is past your current plan's retention window (7 days on Free, 90 days on Team, 12 months on Scale, extended by up to 30 days after a plan change; when a paid plan ends or is downgraded, the previous, longer window stays in force for 90 days), so a report that has left this listing is no longer available from `GET /api/v1/reports/:id` either.
 
 ## HTTP error codes
 
