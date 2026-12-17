@@ -28,6 +28,7 @@ Retrieve a paginated, account-scoped list of historical validation reports.
 **Do not use when:**
 
 - Fetching the full detail of a single known report — use `det-read-report`.
+- Saving many reports to a file: use `GET /api/v1/reports/export` (CSV or JSON Lines, the same filters), documented at https://deterministic.sh/docs/api/reports-export/.
 - You just validated and already hold the `reportId`. A new report appears in this list a few seconds after `validate` returns, while `det-read-report` opens it at once.
 
 ## Transport selection
