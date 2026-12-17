@@ -18,7 +18,7 @@ Turn native solver output into a Deterministic-ready **Parquet** extract + an **
 
 ## Availability
 
-Extraction is included in `det`: install `det` and `uv`, nothing else. The reducer is not published to PyPI; do not try to install it with `pip` or `uvx`. Supported on Linux x86_64 and arm64 (glibc) and macOS arm64 and x86_64. Linux arm64 cannot read ANSYS MAPDL RST/RTH. Windows x86_64 is supported from the next CLI release after 0.0.1-alpha.7 (0.0.1-alpha.7 itself cannot extract on Windows), and Windows on ARM is not supported; on Windows install uv with `winget install --id=astral-sh.uv -e`. If the user already has CSV, JSON or Parquet evidence tables, skip this skill and build the request with `det-prepare-bundle` (then `det-validate`). Reference: https://deterministic.sh/docs/cli/extract/
+Extraction is included in `det`: install `det` and `uv`, nothing else. The reducer is not published to PyPI; do not try to install it with `pip` or `uvx`. Supported on Linux x86_64 and arm64 (glibc) and macOS arm64 and x86_64. Linux arm64 cannot read ANSYS MAPDL RST/RTH. Windows x86_64 is supported from 0.0.1-alpha.8, and Windows on ARM is not supported; on Windows install uv with `winget install --id=astral-sh.uv -e`. If the user already has CSV, JSON or Parquet evidence tables, skip this skill and build the request with `det-prepare-bundle` (then `det-validate`). Reference: https://deterministic.sh/docs/cli/extract/
 
 ## Formats
 
@@ -104,7 +104,7 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 - **PyVista loads the whole file into RAM** (failures around ~7 GB) on the VTK/VTU and OpenFOAM paths. For very large inputs, extract a reduced surface/probe upstream; EnSight Gold, CGNS and Fluent CFF read selectively.
 - **`--surface` / `--all-surfaces` vs `--probe`** are mutually exclusive.
 - Requested `--fields` not present in the extract produce a clear error listing what is available.
-- **Declaration errors** (CLI releases after 0.0.1-alpha.7): a missing or disallowed OP2/F06/MAPDL declaration exits 2 with `error: <route> <code>:` naming the flag and `Allowed: …` for the selected result, followed by the rule for every declaration of that result. When it lists exactly one value (for example `none` for `--op2-averaging` on displacements), that is the only value the reducer accepts. When it lists several, or says `any value` (units, most frames), the choice is the user's statement about the run: ask, never pick one. 0.0.1-alpha.7 prints only `a declared --op2-* value is invalid…`; check the extract docs table there.
+- **Declaration errors** (from 0.0.1-alpha.8): a missing or disallowed OP2/F06/MAPDL declaration exits 2 with `error: <route> <code>:` naming the flag and `Allowed: …` for the selected result, followed by the rule for every declaration of that result. When it lists exactly one value (for example `none` for `--op2-averaging` on displacements), that is the only value the reducer accepts. When it lists several, or says `any value` (units, most frames), the choice is the user's statement about the run: ask, never pick one. 0.0.1-alpha.7 prints only `a declared --op2-* value is invalid…`; check the extract docs table there.
 - **Missing reader set** (same releases): `error: extract dependency_unavailable:` (or the OP2/MAPDL `dependency_unavailable` code) with the remedy, usually `det reducer install --readers <set>`. Run what it says; never install the reducer from a package index (it is not published to one).
 
 ## Supported domains

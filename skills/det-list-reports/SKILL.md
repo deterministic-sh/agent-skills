@@ -35,11 +35,11 @@ Retrieve a paginated, account-scoped list of historical validation reports.
 
 Three equivalent transports return the same `{ reports, nextCursor }` payload.
 
-| Transport | When to use                                                                                                                                        |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CLI       | Terminal use, shell scripts, CI. `det list reports` is not in `@deterministic-sh/cli` 0.0.1-alpha.7; if `det` reports an unknown command, use HTTP |
-| HTTP      | Any language that can issue HTTP requests                                                                                                          |
-| MCP       | Running inside an MCP host with an active Deterministic MCP connection: the `list-reports` tool                                                    |
+| Transport | When to use                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CLI       | Terminal use, shell scripts, CI. Needs `@deterministic-sh/cli` 0.0.1-alpha.8 or later; if `det` reports an unknown command, update it or use HTTP |
+| HTTP      | Any language that can issue HTTP requests                                                                                                         |
+| MCP       | Running inside an MCP host with an active Deterministic MCP connection: the `list-reports` tool                                                   |
 
 ## Prerequisites
 
