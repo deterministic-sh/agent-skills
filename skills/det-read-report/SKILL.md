@@ -7,7 +7,8 @@ description: >-
   earlier validation run, retrieve a report by a known ID, or surface check
   failures to a downstream process. Do NOT use to interpret or
   decide on the results — use det-interpret-results for that. Do NOT use when
-  you do not yet have a report ID — run det-validate first.
+  you do not yet have a report ID — run det-validate to create a report, or
+  det-list-reports to find a past one.
 ---
 
 # det-read-report
@@ -24,13 +25,13 @@ Fetch a Deterministic validation report by ID and present its overall status, pe
 
 **Do not use when:**
 
-- You do not yet have a `reportId` — call `det-validate` first.
+- You do not yet have a `reportId` — call `det-validate` to create a report, or `det-list-reports` to find a past one.
 - You want to decide what to do about the results — use `det-interpret-results` for that.
 
 ## Prerequisites
 
-- A valid `reportId` (UUID v4). Obtained from a prior `det validate` / MCP `validate` response.
-- An API credential with at least the `validate` scope (covers both `validate` and `read-report`).
+- A valid `reportId` (UUID v4). Obtained from a prior `det validate` / MCP `validate` response, or from `det-list-reports`.
+- An API credential with at least the `validate` scope (covers `validate`, `read-report` and `list-reports`).
 
 ## Transport selection
 

@@ -126,7 +126,7 @@ Use these skills for each phase of the validation workflow:
 | `det-stage-artifact` | HTTP               | Not currently available (staged uploads answer `404`); reduce evidence to fit inline instead. |
 | `det-validate`       | CLI / HTTP / MCP   | Submit a validation bundle and receive a structured report.                                   |
 | `det-validate-quick` | CLI / HTTP         | Spot-check a ready bundle — or the bundled sample when there is none.                         |
-| `det-list-reports`   | HTTP               | List and filter historical validation reports.                                                |
+| `det-list-reports`   | CLI, HTTP, MCP     | List and filter historical validation reports.                                                |
 | `det-troubleshoot`   | CLI / HTTP / MCP   | Diagnose errors, decode exit codes, and handle rate limits.                                   |
 
 The primary workflow for most agents is: `det-prepare-bundle` → `det-validate` → inspect report. Evidence goes inline: each evidence item is limited to 1 MiB on every plan, so reduce a larger table with `det-extract` first (staged uploads are not currently available).
