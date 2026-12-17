@@ -105,7 +105,8 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 - **`--surface` / `--all-surfaces` vs `--probe`** are mutually exclusive.
 - Requested `--fields` not present in the extract produce a clear error listing what is available.
 - **Declaration errors** (from 0.0.1-alpha.8): a missing or disallowed OP2/F06/MAPDL declaration exits 2 with `error: <route> <code>:` naming the flag and `Allowed: …` for the selected result, followed by the rule for every declaration of that result. When it lists exactly one value (for example `none` for `--op2-averaging` on displacements), that is the only value the reducer accepts. When it lists several, or says `any value` (units, most frames), the choice is the user's statement about the run: ask, never pick one. 0.0.1-alpha.7 prints only `a declared --op2-* value is invalid…`; check the extract docs table there.
-- **Missing reader set** (same releases): `error: extract dependency_unavailable:` (or the OP2/MAPDL `dependency_unavailable` code) with the remedy, usually `det reducer install --readers <set>`. Run what it says; never install the reducer from a package index (it is not published to one).
+- **OP2 with `det prepare`** needs the next CLI release after 0.0.1-alpha.8. In 0.0.1-alpha.7 and 0.0.1-alpha.8 it exits 2 with `reducer did not emit valid evidence-json` for every OP2 file; do not retry or change declarations. F06 input and `det extract` are not affected, so use `det extract` for OP2 there.
+- **Missing reader set** (0.0.1-alpha.8 and later): `error: extract dependency_unavailable:` (or the OP2/MAPDL `dependency_unavailable` code) with the remedy, usually `det reducer install --readers <set>`. Run what it says; never install the reducer from a package index (it is not published to one).
 
 ## Supported domains
 
