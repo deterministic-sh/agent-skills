@@ -106,6 +106,7 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
 - Requested `--fields` not present in the extract produce a clear error listing what is available.
 - **Declaration errors** (from 0.0.1-alpha.8): a missing or disallowed OP2/F06/MAPDL declaration exits 2 with `error: <route> <code>:` naming the flag and `Allowed: …` for the selected result, followed by the rule for every declaration of that result. When it lists exactly one value (for example `none` for `--op2-averaging` on displacements), that is the only value the reducer accepts. When it lists several, or says `any value` (units, most frames), the choice is the user's statement about the run: ask, never pick one. 0.0.1-alpha.7 prints only `a declared --op2-* value is invalid…`; check the extract docs table there.
 - **OP2 with `det prepare`** needs the next CLI release after 0.0.1-alpha.8. In 0.0.1-alpha.7 and 0.0.1-alpha.8 it exits 2 with `reducer did not emit valid evidence-json` for every OP2 file; do not retry or change declarations. F06 input and `det extract` are not affected, so use `det extract` for OP2 there.
+- **Displacement bundles need four declarations.** `det prepare … --purpose displacement_result` runs `range.displacement_sanity`, which needs the displacement column as a `length` role (`--roles <column>=length`), the length unit (`--units length=<unit>`, the unit the file is in) and two parameters: `--param range.displacement_sanity.displacement_field=<column>` and `--param range.displacement_sanity.model_characteristic_length_m=<meters>`. Without any of them the check does not run and the report escalates. The same four apply to OP2, F06 and MAPDL RST (where the columns are `dof_1` to `dof_3` in the file's own DOF order). The model length is the model's largest dimension in meters, whatever unit the file uses, and only the user knows it: ask, never guess. `--param` needs the next CLI release after 0.0.1-alpha.8; earlier releases reject it as an unknown flag. `det preflight` does not report a missing parameter, so a `ready` bundle can still escalate.
 - **Missing reader set** (0.0.1-alpha.8 and later): `error: extract dependency_unavailable:` (or the OP2/MAPDL `dependency_unavailable` code) with the remedy, usually `det reducer install --readers <set>`. Run what it says; never install the reducer from a package index (it is not published to one).
 
 ## Supported domains
@@ -173,4 +174,21 @@ det extract case.dat.h5 --surface wall --fields Pressure,VelocityX --out wall.pa
 # pass the .dat.h5 (the matching .cas.h5 must be alongside). Use --all-surfaces for all zones.
 # face-centered: one point per face (centroid); SVAR keys mapped (SV_P->Pressure, SV_U->VelocityX, …).
 # reads offline via PyFluent's filereader — no Fluent install. Legacy pre-2020 non-CFF .cas/.dat unsupported.
+```
+
+### Example 7 — Nastran F06 displacements, bundled for validation
+
+```bash
+det prepare run.f06 --domain structural-simulation \
+  --f06-result displacements --f06-subcase 1 --f06-units SI \
+  --f06-entity-location node --f06-averaging none --f06-coordinate-frame basic \
+  --solver 'MSC Nastran' --solver-version 2021.2 --run-id run-001 \
+  --purpose displacement_result \
+  --roles displacement_z=length --units length=m \
+  --param range.displacement_sanity.displacement_field=displacement_z \
+  --param range.displacement_sanity.model_characteristic_length_m=1.0 |
+  det validate --bundle -
+# every declaration here is the user's statement about the run; ask for each one.
+# 1.0 is a placeholder: use the model's largest dimension in meters, as the user states it.
+# needs the next CLI release after 0.0.1-alpha.8 (--param).
 ```
