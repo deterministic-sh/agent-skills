@@ -23,13 +23,17 @@ Retrieve a paginated, account-scoped list of historical validation reports.
 - Listing past validation reports with optional filtering by domain, status, agent label, or date range.
 - Finding the ID of a past report, to open it with `det-read-report`.
 - Paginating through a large result set using cursor-based navigation.
-- Finding out whether a validation whose response never arrived was stored (filter by its `agent_id`).
+- Finding out whether a validation whose response never arrived was stored (filter by its `agent_id`). A new report reaches this list a few seconds after it is stored, so if it is not there, wait a few seconds and list again before concluding it was not stored.
 
 **Do not use when:**
 
 - Fetching the full detail of a single known report — use `det-read-report`.
 - Saving many reports to a file: use `det export reports --out <file.csv|file.jsonl>` with the same filters (`--content full` for complete reports, `--resume` after an interruption), documented at https://deterministic.sh/docs/cli/export-reports/. It needs 0.0.1-alpha.9 or later; if `det` reports an unknown command, use `GET /api/v1/reports/export`, documented at https://deterministic.sh/docs/api/reports-export/.
 - You just validated and already hold the `reportId`. A new report appears in this list a few seconds after `validate` returns, while `det-read-report` opens it at once.
+
+## Right after validate
+
+The list is indexed a few seconds behind `validate`. If a report whose id `validate` returned is not in the list, it is not missing: open it by id with `det-read-report` (`det get report <id>`, `GET /api/v1/reports/:id` or the `read-report` tool), or wait a few seconds and list again.
 
 ## Transport selection
 
