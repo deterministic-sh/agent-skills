@@ -51,6 +51,17 @@ If the command is not found:
    npm install -g @deterministic-sh/cli
    ```
 
+   If this stops with `EACCES` (npm exit code 243), Node is installed
+   system-wide and the user cannot write to its global directory. Do not use
+   `sudo`. Install under the home directory instead:
+
+   ```bash
+   mkdir -p ~/.local/bin
+   npm config set prefix ~/.local
+   npm install -g @deterministic-sh/cli
+   export PATH="$HOME/.local/bin:$PATH"
+   ```
+
 2. Confirm it is on `$PATH`:
 
    ```bash
