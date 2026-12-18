@@ -135,14 +135,29 @@ det extract case.vtu --surface body --fields p,U --out body.parquet
 
 Then: `det prepare case.vtu --surface body --fields p,U --domain fluid-simulation …` (or `det-prepare-bundle` with the confirmed schema) to send the reduced values inline. Staged uploads are not currently available.
 
-### Example 2 — centerline probe line
+### Example 2 — VTU temperature field to a thermal bundle
+
+```bash
+det extract case.vtu --inspect
+# lists the point fields; here the temperature field is Temperature_Analytical_1year
+
+det prepare case.vtu --domain thermal-simulation --all-surfaces \
+  --fields Temperature_Analytical_1year \
+  --roles Temperature_Analytical_1year=temperature --units temperature=K \
+  --out thermal.bundle.json
+# -> a complete thermal-simulation bundle; check it with: det preflight --bundle thermal.bundle.json
+```
+
+A VTU file does not say what a field means or what unit it is in, so `--roles` names the field's role and `--units` gives that role's unit. Replace the field name with the one `--inspect` lists for your file, and state the unit the solver actually wrote. With the role and unit declared, the temperature checks (`range.absolute_temperature_floor`, `dimensional.unit_consistency`) run; without them they do not.
+
+### Example 3 — centerline probe line
 
 ```bash
 det extract case.vtu --probe 0,0.5,0 --probe-to 1,0.5,0 --resolution 200 --out centerline.parquet
 # -> 201 sampled points along the line, all fields interpolated
 ```
 
-### Example 3 — OpenFOAM case, named boundary patch
+### Example 4 — OpenFOAM case, named boundary patch
 
 ```bash
 det extract ./myCase --surface movingWall --fields p,U --out wall.parquet
@@ -150,7 +165,7 @@ det extract ./myCase --surface movingWall --fields p,U --out wall.parquet
 # decomposed case (processor0/, …)? run `reconstructPar` first
 ```
 
-### Example 4 — EnSight Gold case, one part
+### Example 5 — EnSight Gold case, one part
 
 ```bash
 det extract sim.case --surface fluid --fields p,U --out part.parquet
@@ -158,7 +173,7 @@ det extract sim.case --surface fluid --fields p,U --out part.parquet
 # reads via mmap (large-file friendly); --probe is not supported for EnSight yet.
 ```
 
-### Example 5 — CGNS, one zone
+### Example 6 — CGNS, one zone
 
 ```bash
 det extract wing.cgns --surface Zone --fields Pressure,VelocityX --out zone.parquet
@@ -167,7 +182,7 @@ det extract wing.cgns --surface Zone --fields Pressure,VelocityX --out zone.parq
 # NOTE: a CGNS file is domain-structured; it is not a flat evidence table.
 ```
 
-### Example 6 — Fluent CFF, one boundary zone
+### Example 7 — Fluent CFF, one boundary zone
 
 ```bash
 det extract case.dat.h5 --surface wall --fields Pressure,VelocityX --out wall.parquet
@@ -176,7 +191,7 @@ det extract case.dat.h5 --surface wall --fields Pressure,VelocityX --out wall.pa
 # reads offline via PyFluent's filereader — no Fluent install. Legacy pre-2020 non-CFF .cas/.dat unsupported.
 ```
 
-### Example 7 — Nastran F06 displacements, bundled for validation
+### Example 8 — Nastran F06 displacements, bundled for validation
 
 ```bash
 det prepare run.f06 --domain structural-simulation \

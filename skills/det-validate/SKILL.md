@@ -28,7 +28,7 @@ Submit a `ValidationRequest` bundle to Deterministic and interpret the resulting
 
 - An evidence table is over the inline limit (1 MiB per evidence item, on every plan): reduce it with `det-extract` first. Staged uploads (`det-stage-artifact`) are not currently available, and splitting one table across items does not help because items are not recombined.
 - You only need to assemble the bundle, not submit it — use `det-prepare-bundle`.
-- You want to retrieve a previously run report — use `det read-report <id>` or `GET /api/v1/reports/:id`.
+- You want to retrieve a previously run report — use `det get report <id>` (`det-read-report`) or `GET /api/v1/reports/:id`.
 
 ## Prerequisites
 

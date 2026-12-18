@@ -93,43 +93,55 @@ On success, `structuredContent` contains the full `ReportResponse`.
 
 ## Output interpretation
 
-A successful response has this shape (HTTP 200 / MCP `isError: false`):
+A successful response has this shape (CLI `--json`, HTTP 200 / MCP `isError: false`). The report itself is under `report`; the fields beside it describe the stored record:
 
 ```jsonc
 {
   "reportId": "5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a",
   "correlationId": "5fb1…",
   "domain": "fluid-simulation",
-  "mode": "instant",
   "createdAt": "2026-05-08T12:00:00.000Z",
-  "summary": {
-    "overall_status": "fail",        // "pass" | "fail" | "uncertain"
-    "definitive_passes": 3,
-    "definitive_failures": 2,
-    "uncertain": 0,
-    "not_run": 1,
-    "timeouts": 0
-  },
-  "recommendation": {
-    "action": "reject"               // "accept" | "escalate" | "reject"
-  },
-  "checks": [
-    {
-      "id": "reynolds-number-regime",
-      "status": "fail",
-      "message": "Computed Re exceeds laminar threshold (Re=1847 > 2300)",
-      "evidence": ["centerline_velocity"]
+  "status": "success",
+  "overallStatus": "fail",
+  "report": {
+    "summary": {
+      "total_checks": 21,
+      "overall_status": "fail",      // "pass" | "fail" | "uncertain"
+      "definitive_passes": 3,
+      "definitive_failures": 2,
+      "uncertain": 0,
+      "not_run": 16,
+      "timeouts": 0
     },
-    {
-      "id": "mass-conservation",
-      "status": "pass",
-      "message": "Net mass flux within tolerance"
-    }
-    // …
-  ],
-  "claims": [ /* claim-level verdicts */ ]
+    "recommendation": {
+      "action": "reject",            // "accept" | "escalate" | "reject"
+      "reason": "2 definitive failure(s)",
+      "escalation_triggers": []
+    },
+    "checks": [
+      {
+        "id": "range.order_of_magnitude",
+        "category": "plausibility",
+        "severity": "high",
+        "status": "fail",
+        "evidence": "field \"u_ms\" exceeds the expected magnitude band"
+      },
+      {
+        "id": "conservation.mass_over_time",
+        "category": "conservation",
+        "severity": "high",
+        "status": "not_run",
+        "not_run_reason": "missing_required_artifact",
+        "evidence": "no field maps to mass_flow_rate or mass role"
+      }
+      // …
+    ],
+    "claims": [ /* claim-level verdicts */ ]
+  }
 }
 ```
+
+`det validate --json` prints the same `report` object under `report`, beside `reportId` and `correlationId`. Read `report.summary` and `report.recommendation`, never top-level `summary` or `recommendation`: they do not exist.
 
 **Overall status meanings:**
 
@@ -139,6 +151,8 @@ A successful response has this shape (HTTP 200 / MCP `isError: false`):
 | `fail`                          | `reject`                       | One or more checks failed; do not treat results as validated                                                           |
 | `uncertain`                     | `escalate`                     | Checks ran but could not reach a definitive verdict, or a check could not run on the data sent; human review warranted |
 | `not_run`                       | `escalate`                     | No check ran; nothing was validated                                                                                    |
+
+**Say how much ran.** `accept` means the checks that could run passed, not that every check ran. A bundle with one evidence table often runs a handful of a domain's checks. When reporting an outcome, give the counts from `report.summary` (for example "4 of 22 checks ran and passed; 18 did not run") and the `not_run_reason` values of the rest, so the reader can tell an `accept` over 4 checks from one over 20.
 
 `overall_status: pass` means every check that did not run was silent (`missing_required_artifact`, `not_configured`, `not_applicable`). A `not_run` with any other reason, such as `missing_required_field`, `missing_parameter`, `invalid_parameter` or `degenerate_evidence`, beside a `pass` makes `overall_status` and its claim `uncertain`. Such a check also routes the recommendation to `escalate` and is named in `escalation_triggers`, so the two fields always agree: `accept` only with `pass`, `reject` only with `fail`, `escalate` with `uncertain` or `not_run`.
 

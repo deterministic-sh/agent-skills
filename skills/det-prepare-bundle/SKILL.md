@@ -5,7 +5,9 @@ description: >-
   context. Use when an agent needs to prepare a bundle before calling
   det-validate, when it has simulation output files but no pre-built bundle,
   or when it needs to infer domain and context fields from file extensions and
-  solver metadata. Do NOT use when the bundle is already fully formed — go
+  solver metadata. For a native solver file, start with `det prepare`
+  (det-extract), which builds the bundle in one command; assemble by hand when
+  the evidence is already CSV, JSON or Parquet. Do NOT use when the bundle is already fully formed — go
   directly to det-validate. Do NOT use to actually submit the request; this
   skill is local-only and produces no network traffic.
 ---
@@ -13,6 +15,18 @@ description: >-
 # det-prepare-bundle
 
 Assemble a `ValidationRequest` JSON bundle from available simulation context, inferring fields where possible and declaring provenance for every inferred value.
+
+## Start here: a solver file goes through `det prepare`
+
+If the input is a native solver file (VTK/VTU, OpenFOAM, EnSight, CGNS, Fluent CFF, CalculiX `.frd`, Nastran `.op2`/`.f06`, MAPDL `.rst`/`.rth`), do not assemble the bundle by hand. One command reduces the file and writes a complete bundle:
+
+```bash
+det prepare case.vtu --domain fluid-simulation --surface body --fields p,U --out bundle.json
+```
+
+`det-extract` has the flags, the declarations each format needs and worked examples; the reference is https://deterministic.sh/docs/cli/prepare/. `det prepare` needs `uv` and downloads a format's readers on first use. Check the result with `det preflight --bundle bundle.json` (offline, no key), then hand it to `det-validate`.
+
+Assemble by hand, with the steps below, when the evidence is already in CSV, JSON or Parquet tables, or when the bundle needs something `det prepare` cannot express (several evidence items, hand-written claims, reference or baseline data).
 
 ## When to use
 
@@ -29,8 +43,8 @@ Assemble a `ValidationRequest` JSON bundle from available simulation context, in
 
 ## Prerequisites
 
-- No network access required. This skill is local-only.
-- `ValidationRequestSchema` reference: `packages/validation-engine/src/request.ts`.
+- Hand assembly needs no network access and no extra tools. The `det prepare` route above needs `uv`, and the first use of a format downloads its readers.
+- `ValidationRequest` reference: the body shape at https://deterministic.sh/docs/api/validate/, and the concepts at https://deterministic.sh/docs/concepts/.
 
 ## Supported domains
 

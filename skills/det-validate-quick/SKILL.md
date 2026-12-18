@@ -64,6 +64,8 @@ Submit a bundle file to Deterministic and return the verdict and failing checks.
    det validate --sample
    ```
 
+   The sample run counts as one validation against the plan, like any other run. Say so when offering it.
+
    HTTP — three phases, each reporting its own failure. Never pipe the fetch into
    the submit: stdin is reserved for the credential, and a pipe hides a failed
    fetch.

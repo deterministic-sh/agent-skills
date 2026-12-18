@@ -2,11 +2,13 @@
 name: det-auth
 description: >-
   Configure and verify Deterministic API credentials. Use when an agent needs
-  to set up authentication for the first time, clear stored credentials, verify
-  which credentials are active, or understand how the CLI resolves API keys and
-  hosts. Trigger phrases: "authenticate", "set up API key", "log in to
-  deterministic", "det auth login", "det auth whoami", "clear credentials",
-  "which API key is being used", "what host am I connected to". Do NOT use for
+  to create an account, sign in through the browser, store an API key, clear
+  stored credentials, verify which credentials are active, or understand how
+  the CLI resolves API keys and hosts. Trigger phrases: "authenticate", "sign
+  up for deterministic", "create an account", "set up API key", "log in to
+  deterministic", "det auth signup", "det auth login", "det auth whoami",
+  "clear credentials", "which API key is being used", "what host am I
+  connected to". Do NOT use for
   diagnosing failed API calls — that is det-troubleshoot. This skill covers the
   CLI transport only; HTTP and MCP callers configure auth by setting the
   DETERMINISTIC_API_KEY environment variable and passing the Authorization
@@ -15,13 +17,14 @@ description: >-
 
 # det-auth
 
-Configure, verify, and clear Deterministic API credentials using the `det auth` CLI subcommands.
+Create an account, sign in, and verify or clear Deterministic API credentials using the `det auth` CLI subcommands.
 
 ## When to use
 
 **Use when:**
 
-- Setting up credentials for the first time.
+- Setting up credentials for the first time, with or without an existing account.
+- Signing in on a machine with no browser (a container, a remote shell).
 - Checking which host and API key are currently active.
 - Removing stored credentials before switching accounts or hosts.
 - Scripting CI authentication via environment variable.
@@ -38,7 +41,7 @@ CLI only. HTTP and MCP callers do not use these commands; they read credentials 
 ## Prerequisites
 
 - `det` CLI installed and on `$PATH`. Verify with `det --version`.
-- An API key from the Deterministic dashboard (`https://deterministic.sh`).
+- A person who can approve a sign-in in a browser (for `det auth signup` and `det auth login --device`), or an API key already issued from the Deterministic dashboard at `https://deterministic.sh` (for the environment variable and paste-key login). No key is needed to start: `det auth signup` creates the account and its first key.
 
 ## Credential resolution order
 
@@ -63,11 +66,57 @@ The CLI enforces these scheme rules before sending any bearer-carrying request:
 
 Never embed an API key in a host URL or pass it as a command-line argument.
 
+## Which command to use
+
+| Situation                                            | Command                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------- |
+| No account yet                                       | `det auth signup`                                       |
+| An account exists, no key on this machine            | `det auth login --device`                               |
+| Either of the above on a machine with no browser     | add `--no-browser`                                      |
+| A key is already in hand (CI, a provisioning script) | `DETERMINISTIC_API_KEY`, or pipe it to `det auth login` |
+
 ## Commands
+
+### `det auth signup [--host <url>] [--no-browser]`
+
+Create an account and its first API key with one browser approval. `det auth login --device [--host <url>] [--no-browser]` runs the same handoff for an account that already exists; the choice between signing up and signing in is made in the browser.
+
+```bash
+det auth signup --no-browser
+# Confirm code: BCDF-GHJK
+# Open: https://deterministic.sh/device?code=BCDF-GHJK
+# Or visit https://deterministic.sh/device and enter the code.
+# Check that the browser shows the same code before approving.
+# Waiting for browser approval…
+# Saved credentials to /home/user/.config/deterministic/credentials.json
+# Run: det validate --sample
+```
+
+```bash
+det auth login --device --no-browser
+```
+
+- The command prints a confirm code and a URL, then waits. A person opens the URL in any browser, on any device, and approves. On a TTY the CLI also tries to open the browser itself; `--no-browser` only prints the URL, which is what a container or remote shell needs.
+- **The code in the browser must match the code the command printed.** Approving a page that shows a different code gives a key to whoever started that other session.
+- The API key and the internal device code are never printed. The key is written to the same credentials file paste-key login writes, with the same file modes.
+- Neither command reads stdin or prompts for the host. The host comes from `--host`, then `$DETERMINISTIC_HOST`, then the built-in default. A value piped to `det auth login --device` is ignored.
+
+When an agent drives this: run the command, show the person the confirm code and the URL exactly as printed, and wait for the command to exit. Never ask the person for the key, and never read, print or copy the credentials file. Confirm the result with `det auth whoami`.
+
+Exit codes:
+
+| Code | Meaning                                                                                                                                             |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Approved; the key was issued and saved.                                                                                                             |
+| 2    | The session expired before approval, the sign-in was denied, the account is at its API key limit, the host is invalid, or the file was not written. |
+| 3    | Server error: the API failed or returned a response the CLI could not trust.                                                                        |
+| 4    | Network failure, or the command was interrupted.                                                                                                    |
+
+If the account is at its API key limit, the command exits 2 after the browser approval. Have the person revoke an unused key in the dashboard, then run the command again. If the command ends with a warning that a key may have been issued (contact was lost mid-way), have the person check the dashboard and revoke any key they do not recognize.
 
 ### `det auth login [--host <url>]`
 
-Prompt for an API key and write it to `~/.config/deterministic/credentials.json` with mode `0600` (file) and `0700` (parent directory).
+Paste-key mode, the default with no flags: prompt for an API key that already exists and write it to `~/.config/deterministic/credentials.json` with mode `0600` (file) and `0700` (parent directory).
 
 On a TTY, the host prompt defaults to `https://deterministic.sh`; press Enter to accept the default. The API key prompt is no-echo. In pipe mode (non-TTY), the host is resolved from `--host` or `$DETERMINISTIC_HOST` without prompting; stdin carries the API key as a single line.
 
@@ -146,12 +195,13 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 ## Examples
 
-### Example 1 — Interactive first-time setup
+### Example 1 — First-time setup with no account, on a machine with no browser
 
 ```bash
-det auth login
-# Host [https://deterministic.sh]: <Enter to accept>
-# API key: (type key, no echo)
+det auth signup --no-browser
+# Confirm code: BCDF-GHJK
+# Open: https://deterministic.sh/device?code=BCDF-GHJK
+# (a person opens the URL, checks the code matches, and approves)
 # Saved credentials to /home/user/.config/deterministic/credentials.json
 
 det auth whoami

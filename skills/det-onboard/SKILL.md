@@ -73,6 +73,8 @@ If the command is not found:
    works: `npm run build -w @deterministic-sh/cli`, then substitute
    `node <repo-root>/packages/cli/dist/cli.js` for `det` in later steps.)
 
+Validating a bundle that is already built needs only `det`. Turning a native solver file (VTU, OpenFOAM, Nastran OP2/F06, MAPDL RST and the others `det-extract` lists) into a bundle with `det extract` or `det prepare` also needs `uv` on `PATH`; `det` does not install it and exits 2 with the install link when it is missing. See `det-extract` §Prerequisites for the install step and the one-time reader download.
+
 The CLI is not required for HTTP or MCP integrations; skip to Step 2 if you are only using those transports.
 
 ### Step 2 — Check for existing credentials
@@ -93,36 +95,39 @@ If either shows nothing or an error, continue to Step 3.
 
 ### Step 3 — Configure credentials
 
-**Option A — environment variable (recommended for CI and agent environments)**
+**Option A — no account yet: sign up from the CLI**
+
+```bash
+det auth signup
+# Confirm code: BCDF-GHJK
+# Open: https://deterministic.sh/device?code=BCDF-GHJK
+# Saved credentials to ~/.config/deterministic/credentials.json
+```
+
+A person approves once in a browser, after checking that the page shows the same confirm code. On a machine with no browser (a container, a remote shell) add `--no-browser` and open the printed URL on any other device.
+
+**Option B — an account exists: sign in through the browser**
+
+```bash
+det auth login --device
+```
+
+The same handoff as Option A, and `--no-browser` works the same way. An agent shows the person the code and the URL and waits; it never asks for the key. `det-auth` has the exit codes and what to do when the account is at its API key limit.
+
+**Option C — a key is already in hand (CI and scripted environments)**
 
 ```bash
 export DETERMINISTIC_API_KEY=det_…
 ```
 
-Verify it is active:
+or store it in the credentials file with paste-key login (`det auth login`, no-echo prompt; see `det-auth`). Keys are issued from the Deterministic dashboard at `https://deterministic.sh`.
+
+Verify whichever option was used:
 
 ```bash
 det auth whoami
-# source: env
+# source: file   (Options A and B)   or   source: env   (the environment variable)
 ```
-
-**Option B — credentials file (recommended for interactive use)**
-
-```bash
-det auth login
-# Host [https://deterministic.sh]: <Enter>
-# API key: (no echo)
-# Saved credentials to ~/.config/deterministic/credentials.json
-```
-
-Verify:
-
-```bash
-det auth whoami
-# source: file
-```
-
-To obtain an API key, visit the Deterministic dashboard at `https://deterministic.sh`.
 
 Do not put the API key in a URL, shell history line, or script argument. Use the environment variable or the credentials file.
 
@@ -132,15 +137,16 @@ Use these skills for each phase of the validation workflow:
 
 | Skill                | Transport          | Use for                                                                                       |
 | -------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
-| `det-auth`           | CLI                | Configure, verify, or clear API credentials.                                                  |
-| `det-prepare-bundle` | local (no network) | Assemble a `ValidationRequest` JSON bundle from simulation output files.                      |
+| `det-auth`           | CLI                | Sign up, sign in, verify, or clear API credentials.                                           |
+| `det-extract`        | local (needs `uv`) | Reduce a native solver file and build a bundle from it with `det prepare`.                    |
+| `det-prepare-bundle` | local (no network) | Assemble a `ValidationRequest` JSON bundle by hand from CSV, JSON or Parquet evidence.        |
 | `det-stage-artifact` | HTTP               | Not currently available (staged uploads answer `404`); reduce evidence to fit inline instead. |
 | `det-validate`       | CLI / HTTP / MCP   | Submit a validation bundle and receive a structured report.                                   |
 | `det-validate-quick` | CLI / HTTP         | Spot-check a ready bundle — or the bundled sample when there is none.                         |
 | `det-list-reports`   | CLI, HTTP, MCP     | List and filter historical validation reports.                                                |
 | `det-troubleshoot`   | CLI / HTTP / MCP   | Diagnose errors, decode exit codes, and handle rate limits.                                   |
 
-The primary workflow for most agents is: `det-prepare-bundle` → `det-validate` → inspect report. Evidence goes inline: each evidence item is limited to 1 MiB on every plan, so reduce a larger table with `det-extract` first (staged uploads are not currently available).
+The primary workflow for most agents is: build a bundle (`det-extract` with `det prepare` for a solver file, `det-prepare-bundle` for evidence already in tables) → `det-validate` → inspect report. Evidence goes inline: each evidence item is limited to 1 MiB on every plan, so reduce a larger table with `det-extract` first (staged uploads are not currently available).
 
 ### Step 5 — Run a test validation
 
@@ -155,6 +161,8 @@ CLI:
 ```bash
 det validate --sample --pretty
 ```
+
+The sample run is a real validation: it counts as one validation against the plan, the same as a run on the user's own data. Run it once to confirm the setup, not repeatedly.
 
 **The sample is expected to escalate, and `det` exits 1.** That is the successful
 outcome, not an error: the case has one uncertain check and no definitive
@@ -215,14 +223,14 @@ det --version
 # Step 2: no credentials yet
 det auth whoami  # exits 2
 
-# Step 3: configure via env var
-export DETERMINISTIC_API_KEY=det_…
+# Step 3: no account yet, so sign up; a person approves the code in a browser
+det auth signup --no-browser
 det auth whoami
 # host: https://deterministic.sh
 # api key: det_ab…<redacted>
-# source: env
+# source: file
 
-# Step 5: test validation on the bundled sample (expected to escalate, exit 1)
+# Step 5: test validation on the bundled sample (expected to escalate, exit 1; uses one validation)
 det validate --sample --pretty
 ```
 
