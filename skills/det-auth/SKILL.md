@@ -112,7 +112,7 @@ Exit codes:
 | 3    | Server error: the API failed or returned a response the CLI could not trust.                                                                        |
 | 4    | Network failure, or the command was interrupted.                                                                                                    |
 
-If the account is at its API key limit, the command exits 2 after the browser approval. Have the person revoke an unused key in the dashboard, then run the command again. If the command ends with a warning that a key may have been issued (contact was lost mid-way), have the person check the dashboard and revoke any key they do not recognize.
+If the account is at its API key limit, the approval page says so before the person approves: have them revoke an unused key on the dashboard's Billing page first, then approve. If they approve anyway, the command exits 2; have them revoke a key there, then run the command again. If the command ends with a warning that a key may have been issued (contact was lost mid-way), have the person check the dashboard and revoke any key they do not recognize.
 
 ### `det auth login [--host <url>]`
 
