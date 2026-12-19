@@ -22,6 +22,7 @@ Fetch a Deterministic validation report by ID and present its overall status, pe
 - You have a `reportId` from a previous `det validate` run or MCP `validate` call and need the full result.
 - A downstream step requires the pass/fail/uncertain verdict before proceeding.
 - You want to surface which checks failed and their status.
+- A person asks for the report as a file to keep or send: see [Save as a file](#save-as-a-file).
 
 **Do not use when:**
 
@@ -63,6 +64,20 @@ det get report <reportId> --host https://api.yourdomain.com
 Auth: reads `DETERMINISTIC_API_KEY` from the environment, or the stored credentials from `det auth login`.
 
 Exit codes: `0` = report fetched (check verdict for pass/fail), `2` = 4xx (bad ID, not found, no auth), `3` = 5xx.
+
+#### Save as a file
+
+When a person asks for the report as a file to keep or send, save it as Markdown or PDF:
+
+```bash
+# Writes deterministic-report-<reportId>.md in the current folder
+det get report <reportId> --format markdown
+
+# A PDF under a chosen name
+det get report <reportId> --format pdf --out review.pdf
+```
+
+The file is written to disk and never printed to the terminal; stdout is empty and stderr has one `Wrote <file> (<n> bytes).` line. `det` never replaces an existing file unless you add `--force`. Tell the person where the file is. Do not read the file to reason over the report: the JSON from `det get report <reportId> --json` remains the form to read. A PDF of a very large report is refused (exit `2`); save it with `--format markdown` instead. If `det` reports an unknown flag `--format`, the installed `det` is older than this feature; use `GET /api/v1/reports/<reportId>/summary?format=markdown` (or `pdf`), documented at https://deterministic.sh/docs/api/reports-summary/.
 
 ### HTTP
 
