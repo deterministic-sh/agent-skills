@@ -120,44 +120,44 @@ Response shape (HTTP `200` / MCP `isError: false`, `structuredContent`):
         "override": 6,
         "annotate": 1
       },
-      "latestAction": "2026-05-07T18:00:00.000Z",
-      // Present when scopeKind = "check" and overrides carry numeric parameterValues
+      "latestAction": "override", // action of the group's most recent event
+      // Present when the group has a parameterName and every recorded value is a number
       "inferredValueDistribution": {
-        "samples": 6,
+        "samples": 12,
         "min": 0.01,
         "max": 0.1,
         "median": 0.05
       },
-      // Present instead when values are non-numeric strings
-      // "categoricalDistribution": { "0.05": 4, "0.1": 2 },
+      // Present instead when any recorded value is not a number; keys are the values as JSON text
+      // "categoricalDistribution": { "\"k-omega-sst\"": 9, "\"k-epsilon\"": 3 },
       "exampleReportIds": [
         "5f1c6e9e-…",
         "a2b3c4d5-…"
       ]
     }
-    // … up to 200 groups
+    // … at most 200 groups
   ]
 }
 ```
 
-Response is capped at **200 rows**, sorted by `latestAction` descending (most recent first).
+Each call reads the account's **200 most recent feedback events** in the domain, applies the `scenario` and `regime` filters to those events, and groups what remains. A response therefore holds at most 200 groups, and events older than that window are not counted. Groups are ordered by their most recent event, newest first.
 
 **`CandidateGroup` fields:**
 
-| Field                       | Type                   | Notes                                                                                                     |
-| --------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `domain`                    | string                 | Canonical domain                                                                                          |
-| `scenario`                  | string \| null         | Null when absent from the original report context                                                         |
-| `regime`                    | string \| null         | Null when absent                                                                                          |
-| `scopeKind`                 | `"check"` \| `"claim"` | Report-scope events are not surfaced as candidates                                                        |
-| `scopeId`                   | string                 | The check ID or claim ID targeted                                                                         |
-| `parameterName`             | string \| null         | Null when no `parameterName` was recorded                                                                 |
-| `totalEvents`               | number                 | Total feedback events in this group                                                                       |
-| `actions`                   | object                 | Count per action: `confirm`, `override`, `annotate`                                                       |
-| `latestAction`              | ISO 8601 string        | Most-recent event timestamp in the group                                                                  |
-| `inferredValueDistribution` | object \| null         | Present when the group has numeric-parseable `parameterValue`s; fields: `samples`, `min`, `max`, `median` |
-| `categoricalDistribution`   | object \| null         | Present instead of `inferredValueDistribution` when values are non-numeric; maps value → count            |
-| `exampleReportIds`          | string[]               | Up to 5 example report IDs from the group                                                                 |
+| Field                       | Type                                        | Notes                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain`                    | string                                      | Canonical domain                                                                                                                                                         |
+| `scenario`                  | string \| null                              | Null when absent from the original report context                                                                                                                        |
+| `regime`                    | string \| null                              | Null when absent                                                                                                                                                         |
+| `scopeKind`                 | `"check"` \| `"claim"`                      | Report-scope events are not surfaced as candidates                                                                                                                       |
+| `scopeId`                   | string                                      | The check ID or claim ID targeted                                                                                                                                        |
+| `parameterName`             | string \| null                              | Null when no `parameterName` was recorded                                                                                                                                |
+| `totalEvents`               | number                                      | Feedback events in this group, within the 200-event window                                                                                                               |
+| `actions`                   | object                                      | Count per action: `confirm`, `override`, `annotate`                                                                                                                      |
+| `latestAction`              | `"confirm"` \| `"override"` \| `"annotate"` | Action of the most recent event in the group                                                                                                                             |
+| `inferredValueDistribution` | object, optional                            | Present when the group has a `parameterName` and every recorded value is a number; omitted otherwise. Fields: `samples` (equal to `totalEvents`), `min`, `max`, `median` |
+| `categoricalDistribution`   | object, optional                            | Present instead of `inferredValueDistribution` when any recorded value is not a number; maps each value's JSON text → count                                              |
+| `exampleReportIds`          | string[]                                    | Up to 5 example report IDs from the group                                                                                                                                |
 
 **Reading the data:**
 
@@ -202,9 +202,9 @@ Example output (abbreviated):
       "parameterName": "eos_tolerance",
       "totalEvents": 34,
       "actions": { "confirm": 8, "override": 24, "annotate": 2 },
-      "latestAction": "2026-05-07T18:00:00.000Z",
+      "latestAction": "override",
       "inferredValueDistribution": {
-        "samples": 24,
+        "samples": 34,
         "min": 0.01,
         "max": 0.15,
         "median": 0.05
@@ -215,7 +215,7 @@ Example output (abbreviated):
 }
 ```
 
-**Interpretation:** `eos-consistency` has been overridden 24 times out of 34 events. The median override tolerance is `0.05`. This pattern suggests the check's default tolerance is tighter than what reviewers accept in practice. The `eos_tolerance` parameter could be a candidate for a rule-set calibration update.
+**Interpretation:** `eos-consistency` has been overridden 24 times out of 34 events. The median `eos_tolerance` recorded across all 34 events is `0.05`. This pattern suggests the check's default tolerance is tighter than what reviewers accept in practice. The `eos_tolerance` parameter could be a candidate for a rule-set calibration update.
 
 ---
 
@@ -244,7 +244,7 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in l
   "jsonrpc": "2.0",
   "id": 7,
   "result": {
-    "content": [{ "type": "text", "text": "3 candidate groups for fluid-simulation / lid-driven-cavity-Re100 / laminar." }],
+    "content": [{ "type": "text", "text": "feedback candidates: count=3" }],
     "structuredContent": {
       "candidates": [
         {
@@ -256,9 +256,7 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in l
           "parameterName": null,
           "totalEvents": 7,
           "actions": { "confirm": 6, "override": 0, "annotate": 1 },
-          "latestAction": "2026-05-06T09:15:00.000Z",
-          "inferredValueDistribution": null,
-          "categoricalDistribution": null,
+          "latestAction": "confirm",
           "exampleReportIds": ["c3d4e5f6-…"]
         }
       ]
