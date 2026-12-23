@@ -37,14 +37,14 @@ CLI, HTTP, and MCP.
 
 ## CLI exit codes
 
-| Code | Meaning                                                                                           | Common causes                                                                                                                |
-| ---- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Report received; `recommendation.action = accept`. Also: auth signup/login/logout/whoami success. | —                                                                                                                            |
-| `1`  | Report received; `recommendation.action = escalate` or `reject`.                                  | The validation ran; the simulation evidence did not pass. Review the report.                                                 |
-| `2`  | Caller error — the request was not sent or was rejected before processing.                        | HTTP 4xx response, preflight failure, bundle load failure, missing or invalid API key, credentials file error, invalid host. |
-| `3`  | Server error — HTTP 5xx.                                                                          | Transient Deterministic service failure. Retry with back-off.                                                                |
-| `4`  | Local IO or network failure — fetch threw; no HTTP response received.                             | No internet, DNS failure, wrong host URL, firewall.                                                                          |
-| `64` | Internal CLI bug — uncaught exception.                                                            | Report this as a bug with the full stderr output.                                                                            |
+| Code | Meaning                                                                                                                                                                  | Common causes                                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Report received; `recommendation.action = accept`, and any named review profile is complete. Also: auth signup/login/logout/whoami success.                              | —                                                                                                                            |
+| `1`  | Report received; `recommendation.action = escalate` or `reject`, or a named review profile is incomplete or not applicable (`report.profile_reading` is not `accepted`). | The validation ran; the simulation evidence did not pass. Review the report.                                                 |
+| `2`  | Caller error — the request was not sent or was rejected before processing.                                                                                               | HTTP 4xx response, preflight failure, bundle load failure, missing or invalid API key, credentials file error, invalid host. |
+| `3`  | Server error — HTTP 5xx.                                                                                                                                                 | Transient Deterministic service failure. Retry with back-off.                                                                |
+| `4`  | Local IO or network failure — fetch threw; no HTTP response received.                                                                                                    | No internet, DNS failure, wrong host URL, firewall.                                                                          |
+| `64` | Internal CLI bug — uncaught exception.                                                                                                                                   | Report this as a bug with the full stderr output.                                                                            |
 
 **First check after any non-zero exit:** read stderr. The CLI writes a human-readable error line to stderr on exit codes 2, 3, and 4.
 

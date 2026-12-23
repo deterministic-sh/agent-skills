@@ -240,6 +240,10 @@ Checks
 
 CLI exits `1` when `recommendation` is `reject` or `escalate`.
 
+When the report carries `profile_completion`, the request named a review profile.
+Treat the result as accepted only when `report.profile_reading` is `accepted`: the
+recommendation can be `accept` while the profile is `incomplete`.
+
 ### Example 2 — HTTP fetch in a CI script
 
 ```bash
