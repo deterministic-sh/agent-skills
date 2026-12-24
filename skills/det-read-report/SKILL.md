@@ -135,11 +135,11 @@ A successful response has this shape (CLI `--json`, HTTP 200 / MCP `isError: fal
     },
     "checks": [
       {
-        "id": "range.order_of_magnitude",
+        "id": "range.regime_specific_bounds",
         "category": "plausibility",
         "severity": "high",
         "status": "fail",
-        "evidence": "field \"u_ms\" exceeds the expected magnitude band"
+        "evidence": "1 regime-bound violation(s): u_ms: row 4 value 71.1 outside [-50, 50] for internal_pipe_flow velocity"
       },
       {
         "id": "conservation.mass_over_time",

@@ -164,11 +164,12 @@ det validate --sample --pretty
 
 The sample run is a real validation: it counts as one validation against the plan, the same as a run on the user's own data. Run it once to confirm the setup, not repeatedly.
 
-**The sample is expected to escalate, and `det` exits 1.** That is the successful
-outcome, not an error: the case has one uncertain check and no definitive
-failures, and uncertain is not fail. Branch on `report.recommendation.action`,
-never on the exit code alone. Exit codes `2` or `4` _do_ indicate an auth or
-network problem — use det-troubleshoot.
+Any returned report confirms the setup. Branch on `report.recommendation.action`,
+never on the exit code alone: `det` exits 0 on `accept` and 1 on `escalate` or
+`reject`. `escalate` asks for human review because a check was uncertain or
+could not run on the data sent; uncertain is not fail, and exit 1 is not a setup
+error. Exit codes `2` or `4` _do_ indicate an auth or network problem — use
+det-troubleshoot.
 
 HTTP (no CLI available) — three phases, each reporting its own failure. Never
 pipe the fetch straight into the submit: stdin is reserved for the credential,
@@ -190,8 +191,8 @@ header = "Authorization: Bearer $DETERMINISTIC_API_KEY"
 CURLCFG
 ```
 
-A `200 OK` with `summary.overall_status` confirms connectivity, with the same
-expected-escalate reading as the CLI path.
+A `200 OK` with `summary.overall_status` confirms connectivity, whatever
+the recommendation is; read it as on the CLI path.
 
 If auth was already confirmed in Step 2 or Step 3 and this step then fails
 (fetch, parse, or submit), report the confirmed auth success and report the
@@ -230,7 +231,7 @@ det auth whoami
 # api key: det_ab…<redacted>
 # source: file
 
-# Step 5: test validation on the bundled sample (expected to escalate, exit 1; uses one validation)
+# Step 5: test validation on the bundled sample (exit 0 or 1 means a report came back; uses one validation)
 det validate --sample --pretty
 ```
 

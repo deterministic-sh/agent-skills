@@ -86,11 +86,11 @@ Submit a bundle file to Deterministic and return the verdict and failing checks.
    CURLCFG
    ```
 
-   **The sample is expected to escalate** — one uncertain check, no definitive
-   failures, and uncertain is not fail — so the CLI exits 1 on the happy path.
-   Read `report.recommendation.action`, never the exit code alone. Always state in
-   the summary that the verdict came from the bundled sample rather than the
-   caller's own data. If auth was already confirmed and the sample step then fails
+   Read `report.recommendation.action`, never the exit code alone: the CLI exits 0
+   on `accept` and 1 on `escalate` or `reject`. `escalate` is a valid result that
+   asks for human review (a check was uncertain, which is not a failure, or could
+   not run on the data sent). Always state in the summary that the verdict came
+   from the bundled sample rather than the caller's own data. If auth was already confirmed and the sample step then fails
    (fetch, parse, or submit), report the confirmed auth success and report the
    sample failure as its own outcome — never as an auth failure.
 
