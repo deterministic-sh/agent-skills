@@ -229,7 +229,8 @@ det validate \
 ```
 
 Exit code `0` on accept, `1` on escalate/reject. A bundle that names a
-`review_profile` exits `0` only when `report.profile_reading` is `accepted`.
+`review_profile` exits `0` only when `report.profile_reading` is `accepted` (`det`
+0.0.1-alpha.12 and later; earlier versions exit `0` on any `accept`, so read the field).
 
 ### Example 2 — HTTP, inline evidence
 

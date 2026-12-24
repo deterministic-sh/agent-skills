@@ -46,6 +46,8 @@ CLI, HTTP, and MCP.
 | `4`  | Local IO or network failure — fetch threw; no HTTP response received.                                                                                                    | No internet, DNS failure, wrong host URL, firewall.                                                                          |
 | `64` | Internal CLI bug — uncaught exception.                                                                                                                                   | Report this as a bug with the full stderr output.                                                                            |
 
+The review-profile part of codes `0` and `1` starts in `det` 0.0.1-alpha.12. Earlier versions exit `0` on any `accept`, so check `report.profile_reading` there.
+
 **First check after any non-zero exit:** read stderr. The CLI writes a human-readable error line to stderr on exit codes 2, 3, and 4.
 
 ---
