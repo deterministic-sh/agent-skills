@@ -122,6 +122,10 @@ Optional: supply `X-Correlation-Id` to track the request in logs.
 
 The MCP surface shares the same `ValidationRequestSchema` as HTTP. Note: `userCheckOverrides` (camelCase) is silently dropped; use `user_check_overrides` (snake_case).
 
+## State the problem
+
+Most checks read only the results, so they cannot notice a run that solved the wrong problem. When the caller has a problem statement, `det-prepare-bundle` (State the problem next to the result) shows the extra request that compares the two.
+
 ## Parameter inference heuristics
 
 If the bundle is missing fields, infer them from available context and declare provenance for each inferred value.

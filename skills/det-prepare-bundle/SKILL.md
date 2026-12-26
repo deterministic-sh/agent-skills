@@ -96,6 +96,44 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 9. **Return the bundle JSON** to the caller for review or direct handoff to `det-validate`.
 
+## State the problem next to the result
+
+Most checks read only the results, so they cannot notice a run that solved the wrong problem. When the caller has a problem statement, build one more small bundle that compares what the run reported with what the problem says. Full examples and outcomes: https://deterministic.sh/docs/concepts/state-the-problem/.
+
+- Use one table with one row and `role: primary_result`, in its own bundle. `consistency.boundary_condition` reads only the first primary table.
+- Read each reported value from the results (outlet mass flow, last position) or from the solver's material settings (viscosity, conductivity). **Never copy the stated value into the table**: it would always pass and prove nothing. If you cannot read a value from the run, leave it out and tell the caller.
+- Take the stated value from the caller's problem statement. If a value is not stated, ask; do not guess it.
+- Ask the caller for the tolerance, or say which one you chose. It is absolute, in the column's unit. For a length, allow at least half a cell.
+- An `accept` means that these values agree, not that the setup is right.
+
+Fluid flow (`fluid-simulation`), with columns `outlet_mass_flow`, `outlet_position` and `viscosity_used`:
+
+```json
+{
+  "user_check_overrides": {
+    "consistency.boundary_condition": {
+      "boundary_conditions": [
+        { "field": "outlet_mass_flow", "edge": "end", "expected_value": 0.012, "tolerance": 0.00012 },
+        { "field": "outlet_position", "edge": "end", "expected_value": 0.5, "tolerance": 0.005 },
+        { "field": "viscosity_used", "edge": "end", "expected_value": 0.000018, "tolerance": 0.00000018 }
+      ]
+    }
+  }
+}
+```
+
+Heat transfer (`thermal-simulation`), with one column of role `thermal_conductivity`. Build one bundle per material: a range wide enough for two materials also accepts them swapped.
+
+```json
+{
+  "context": {
+    "expected_ranges": [
+      { "role": "thermal_conductivity", "min": 160, "max": 174, "unit": "W/(m*K)" }
+    ]
+  }
+}
+```
+
 ## Parameter inference heuristics
 
 | Signal                                                     | Inferred field                           | Notes |
