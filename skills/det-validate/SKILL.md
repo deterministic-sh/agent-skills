@@ -140,11 +140,11 @@ The native solver formats in the table reach a bundle only as an extract from th
 | `.op2`/`.f06`                                                                                | `domain` = `structural-simulation`                                            |
 | `.vtk`/`.vtu`                                                                                | any supported `domain`, decided by the solver/result context                  |
 | A bare `.dat` (CalculiX `.dat` is content-detected; the suffix is shared by unrelated files) | never determines `domain`; if the context does not resolve it, ask the caller |
-| `turbulenceProperties`, `RASModel`, `LESModel`                                               | `context.operating_regime` = `turbulent`                                      |
-| `Re < 2300` from log, `laminarFlow` keyword                                                  | `context.operating_regime` = `laminar`                                        |
 | `steadyState` time scheme, `simple` solver                                                   | `context.time_basis` = `steady`                                               |
 | `pimple`, `piso` solver                                                                      | `context.time_basis` = `transient`                                            |
 | `fvSolution`, `blockMesh`                                                                    | `context.method` = `FVM`                                                      |
+
+For a fluid bundle, ask the caller to confirm `context.operating_regime`: `internal_pipe_flow` (inside pipes, ducts and closed channels), `external_aerodynamics` (subsonic air around a body) or `atmospheric_water_flow` (open-channel water). Laminar or turbulent is not a flow type. Any other name, or one you inferred, holds the result (`escalate`). Details: `det-prepare-bundle` (Flow type for fluid bundles).
 
 ## `context_provenance` — admitted paths
 
@@ -226,8 +226,8 @@ Service-level failures (the engine ran but the submission was invalid) return a 
 export DETERMINISTIC_API_KEY=det_…
 
 det validate \
-  --bundle ./cavity_bundle.json \
-  --operating-regime laminar \
+  --bundle ./pipe_bundle.json \
+  --operating-regime internal_pipe_flow \
   --time-basis steady \
   --pretty
 ```
@@ -246,31 +246,36 @@ curl -s -X POST https://deterministic.sh/api/v1/validate \
     "domain": "fluid-simulation",
     "mode": "instant",
     "context": {
-      "scenario": "lid-driven-cavity-Re100",
+      "scenario": "pipe-re1000",
       "method": "FVM",
-      "operating_regime": "laminar",
+      "operating_regime": "internal_pipe_flow",
       "time_basis": "steady",
-      "fluid_id": "air_dry"
+      "fluid_id": "water_liquid",
+      "claimed_units": { "length": "m", "velocity": "m/s" }
     },
-    "context_provenance": [
-      { "path": "context.operating_regime", "tag": "llm_inferred" }
-    ],
     "evidence": [
       {
-        "id": "centerline_velocity",
-        "kind": "series",
+        "id": "velocity_profile",
+        "kind": "table",
         "role": "primary_result",
         "format": "json",
-        "schema": { "x": "number", "u": "number" },
-        "value": [{ "x": 0.0, "u": 0.0 }, { "x": 0.5, "u": 0.22 }, { "x": 1.0, "u": 0.0 }]
+        "schema": {
+          "r": { "type": "number", "role": "length" },
+          "u": { "type": "number", "role": "velocity" }
+        },
+        "value": [
+          { "r": 0.0, "u": 0.1 },
+          { "r": 0.005, "u": 0.075 },
+          { "r": 0.01, "u": 0.0 }
+        ]
       }
     ],
     "claims": [
       {
         "id": "c1",
         "kind": "range",
-        "subject": "centerline_velocity.u",
-        "expectation": "velocity stays within the expected laminar cavity band"
+        "subject": "velocity_profile.u",
+        "expectation": "velocity stays within the bounds for pipe flow"
       }
     ]
   }' \
@@ -293,10 +298,11 @@ CURLCFG
       "domain": "fluid-simulation",
       "mode": "instant",
       "context": {
-        "scenario": "pipe-Re12000",
+        "scenario": "pipe-re12000",
         "method": "FVM",
-        "operating_regime": "turbulent",
-        "time_basis": "steady"
+        "operating_regime": "internal_pipe_flow",
+        "time_basis": "steady",
+        "claimed_units": { "length": "m", "velocity": "m/s" }
       },
       "context_provenance": [
         { "path": "context.operating_regime", "tag": "llm_inferred" },
@@ -305,24 +311,34 @@ CURLCFG
       "evidence": [
         {
           "id": "axial_profile",
-          "kind": "series",
+          "kind": "table",
           "role": "primary_result",
-          "format": "csv",
-          "schema": { "r": "number", "u_axial": "number" },
-          "uri": "r2-artifact://req_pipe_001/art_axial_vel"
+          "format": "json",
+          "schema": {
+            "r": { "type": "number", "role": "length" },
+            "u": { "type": "number", "role": "velocity" }
+          },
+          "value": [
+            { "r": 0.0, "u": 2.25 },
+            { "r": 0.025, "u": 2.02 },
+            { "r": 0.045, "u": 1.58 },
+            { "r": 0.05, "u": 0.0 }
+          ]
         }
       ],
       "claims": [
         {
           "id": "c1",
           "kind": "range",
-          "subject": "axial_profile.u_axial",
-          "expectation": "axial velocity is consistent with fully developed turbulent pipe flow"
+          "subject": "axial_profile.u",
+          "expectation": "axial velocity stays within the bounds for pipe flow"
         }
       ]
     }
   }
 }
 ```
+
+The flow type here was inferred, so the result is held (`escalate`) even though the checks pass. Have the caller confirm it and drop that entry.
 
 On success, read the verdict from `result.structuredContent.report.summary.overall_status`. The `reportId` in `result.structuredContent.reportId` is the persistent audit reference.

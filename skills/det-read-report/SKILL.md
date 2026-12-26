@@ -232,10 +232,9 @@ Status  fail (reject)
 Domain  fluid-simulation  Mode instant
 
 Checks
-  ✗ reynolds-number-regime [critical]  Computed Re exceeds laminar threshold
+  ✗ range.regime_specific_bounds [high]  Velocity outside the limits for internal_pipe_flow
   ✓ mass-conservation [major]          Net mass flux within tolerance
   ✗ pressure-continuity [major]        Pressure residual did not converge
-  ○ turbulence-intensity [not_run]     Skipped — regime is laminar
 ```
 
 CLI exits `1` when `recommendation` is `reject` or `escalate`.

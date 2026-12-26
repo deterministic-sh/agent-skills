@@ -105,7 +105,7 @@ This skill uses HTTP only (`POST /api/artifacts/staging`). There is no MCP or CL
    ```json
    {
      "id": "axial_velocity_profile",
-     "kind": "series",
+     "kind": "table",
      "role": "primary_result",
      "format": "csv",
      "schema": { "r": "number", "u_axial": "number" },

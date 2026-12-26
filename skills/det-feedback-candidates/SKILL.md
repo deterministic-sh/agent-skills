@@ -68,15 +68,15 @@ Authorization: Bearer det_…
 
 Optional query parameters:
 
-| Parameter  | Required | Notes                                                                |
-| ---------- | -------- | -------------------------------------------------------------------- |
-| `domain`   | **Yes**  | Canonical domain string. Returns `400 invalid_request` if absent.    |
-| `scenario` | No       | Filter to a specific scenario identifier.                            |
-| `regime`   | No       | Filter to a specific operating regime (e.g. `laminar`, `turbulent`). |
+| Parameter  | Required | Notes                                                              |
+| ---------- | -------- | ------------------------------------------------------------------ |
+| `domain`   | **Yes**  | Canonical domain string. Returns `400 invalid_request` if absent.  |
+| `scenario` | No       | Filter to a specific scenario identifier.                          |
+| `regime`   | No       | Filter to a specific operating regime (e.g. `internal_pipe_flow`). |
 
 ```http
 # With optional filters
-GET /api/v1/reviewer-feedback/candidates?domain=fluid-simulation&scenario=lid-driven-cavity-Re100&regime=laminar HTTP/1.1
+GET /api/v1/reviewer-feedback/candidates?domain=fluid-simulation&scenario=pipe-re1000&regime=internal_pipe_flow HTTP/1.1
 Authorization: Bearer det_…
 ```
 
@@ -91,8 +91,8 @@ Authorization: Bearer det_…
     "name": "list-feedback-candidates",
     "arguments": {
       "domain": "fluid-simulation",
-      "scenario": "lid-driven-cavity-Re100",
-      "regime": "laminar"
+      "scenario": "pipe-re1000",
+      "regime": "internal_pipe_flow"
     }
   }
 }
@@ -109,8 +109,8 @@ Response shape (HTTP `200` / MCP `isError: false`, `structuredContent`):
   "candidates": [
     {
       "domain": "fluid-simulation",
-      "scenario": "lid-driven-cavity-Re100",
-      "regime": "laminar",
+      "scenario": "pipe-re1000",
+      "regime": "internal_pipe_flow",
       "scopeKind": "check",      // "check" | "claim"
       "scopeId": "reynolds-number-regime",
       "parameterName": "eos_tolerance",
@@ -221,7 +221,7 @@ Example output (abbreviated):
 
 ### Example 2 — MCP query with scenario and regime filter
 
-An agent checks whether `reynolds-number-regime` has a history of overrides in laminar lid-driven-cavity runs specifically.
+An agent checks whether `reynolds-number-regime` has a history of overrides in one pipe-flow scenario specifically.
 
 ```jsonc
 // MCP request
@@ -233,8 +233,8 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in l
     "name": "list-feedback-candidates",
     "arguments": {
       "domain": "fluid-simulation",
-      "scenario": "lid-driven-cavity-Re100",
-      "regime": "laminar"
+      "scenario": "pipe-re1000",
+      "regime": "internal_pipe_flow"
     }
   }
 }
@@ -249,8 +249,8 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in l
       "candidates": [
         {
           "domain": "fluid-simulation",
-          "scenario": "lid-driven-cavity-Re100",
-          "regime": "laminar",
+          "scenario": "pipe-re1000",
+          "regime": "internal_pipe_flow",
           "scopeKind": "check",
           "scopeId": "reynolds-number-regime",
           "parameterName": null,

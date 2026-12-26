@@ -126,10 +126,9 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
   "recommendation": { "action": "reject" },
   "checks": [
     {
-      "id": "reynolds-number-regime",
+      "id": "range.regime_specific_bounds",
       "status": "fail",
-      "message": "Computed Re=3800 exceeds laminar threshold (2300). Declared regime 'laminar' is inconsistent with the evidence.",
-      "evidence": ["centerline_velocity"]
+      "evidence": "1 regime-bound violation(s): u_ms: row 4 value 71.1 outside [-50, 50] for internal_pipe_flow velocity"
     },
     {
       "id": "pressure-continuity",
@@ -139,25 +138,25 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
     },
     { "id": "mass-conservation", "status": "pass" },
     { "id": "symmetry-plane", "status": "pass" },
-    { "id": "turbulence-intensity", "status": "not_run" }
+    { "id": "consistency.boundary_condition", "status": "not_run", "not_run_reason": "not_configured" }
   ]
 }
 ```
 
 **Analysis output:**
 
-**Ship decision:** Do not ship. Two checks failed; the declared flow regime is inconsistent with the computed Reynolds number.
+**Ship decision:** Do not ship. Two checks failed: a velocity is outside the limits of the declared flow type, and the pressure residual did not converge.
 
 **What failed and why:**
 
-1. `reynolds-number-regime` [fail] — This check verifies that the declared `operating_regime` matches the Reynolds number computed from the evidence. The bundle declares `laminar` but the computed Re (3800) is in the transitional-to-turbulent range (above 2300). The result is internally inconsistent and cannot be treated as a validated laminar simulation.
+1. `range.regime_specific_bounds` [fail] — This check compares each value with the limits of the declared `operating_regime`. The bundle declares `internal_pipe_flow`, which allows up to 50 m/s, and row 4 holds 71.1 m/s. Either the result is wrong or the bundle names the wrong flow type.
 2. `pressure-continuity` [fail] — This check verifies that the solver reached a converged pressure field. The final residual (1.2e-2) is two orders of magnitude above the required threshold (1e-4). Unconverged pressure fields can produce locally plausible but globally incorrect velocity distributions.
 
-**What to fix first:** Correct the flow regime declaration or re-run the simulation at an appropriate Reynolds number. If the simulation is intentionally turbulent, update `context.operating_regime` to `turbulent` in the bundle and re-validate. Do not proceed to convergence fixes until the regime is consistent — some convergence checks change behavior under different regimes.
+**What to fix first:** Ask the caller what was simulated. If it was air around a body, the flow type is wrong: declare `external_aerodynamics` and re-validate. If it was flow in a pipe, check the units and the result. Do not change the flow type only to make the check pass.
 
 **Coverage gaps:**
 
-- `turbulence-intensity` [not_run] — skipped because the declared regime is `laminar`. This gap will resolve once the regime inconsistency is corrected.
+- `consistency.boundary_condition` [not_run] — not turned on: the bundle declares no boundary values. Declare the stated ones to compare them with the result.
 
 ---
 

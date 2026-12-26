@@ -75,11 +75,11 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 3. **Set `mode`.** Use `instant` by default. Switch to `flag` only if the caller explicitly requests reviewer escalation. Do not use `gate` (reserved, rejected at service time).
 
-4. **Infer `context` fields** from solver config, log files, or filenames. For each field you infer rather than read directly, record a `context_provenance` entry.
+4. **Infer `context` fields** from solver config, log files, or filenames. For each field you infer rather than read directly, record a `context_provenance` entry. For a fluid bundle, ask the caller to confirm the flow type (see [Flow type](#flow-type-for-fluid-bundles)).
 
 5. **Collect `evidence` items.** For each result file:
    - Assign a short, stable `id` (e.g. `centerline_velocity`).
-   - Set `kind`: `series` for 1D indexed results, `table` for multi-column data, `scalar` for single values.
+   - Set `kind` to `table`, for a single curve too. No check reads a `series` item, so nothing in it would be checked.
    - Set `role`: one of `primary_result` (main output), `derived_state` (residuals, convergence history), `reference` (published/expected data), or `baseline` (comparison baseline).
    - Set `format`: `json` for inline values; `csv`, `parquet`, or `hdf5` for file-backed artifacts. Omit `format` to let the engine detect it from byte signature (the engine reads the first 1024 + last 16 bytes).
    - Keep every `value` inline. Each item's `value`, serialized as JSON, may be at most 1 MiB (1,048,576 bytes) on every plan, and the whole bundle must fit the caller's plan body cap (2 MiB on Free, 4 MiB on Team, 10 MiB on Scale). For a larger table, reduce it with `det-extract` (coarser surface, fewer fields, a probe line). Do not split one table across items: items are not recombined, so a check reads one piece and leaves the rest unchecked. Staged uploads are not currently available, so a `uri` reference is not an option.
@@ -136,15 +136,28 @@ Heat transfer (`thermal-simulation`), with one column of role `thermal_conductiv
 
 ## Parameter inference heuristics
 
-| Signal                                                     | Inferred field                           | Notes |
-| ---------------------------------------------------------- | ---------------------------------------- | ----- |
-| `turbulenceProperties` / `RASModel` / `LESModel` in config | `context.operating_regime` = `turbulent` |       |
-| `Re < 2300` from log or `laminarFlow` keyword              | `context.operating_regime` = `laminar`   |       |
-| `steady` in solver name or `steadyState` time scheme       | `context.time_basis` = `steady`          |       |
-| `transient` or `pimple`/`piso` in solver name              | `context.time_basis` = `transient`       |       |
-| `fvSolution`, `blockMesh`, `snappyHexMesh`                 | `context.method` = `FVM`                 |       |
-| `μ` / `nu` value found in `transportProperties`            | `context.parameters.kinematic_viscosity` |       |
-| `ρ` / `rho` value found in `thermophysicalProperties`      | `context.parameters.density`             |       |
+| Signal                                                | Inferred field                           | Notes |
+| ----------------------------------------------------- | ---------------------------------------- | ----- |
+| `steady` in solver name or `steadyState` time scheme  | `context.time_basis` = `steady`          |       |
+| `transient` or `pimple`/`piso` in solver name         | `context.time_basis` = `transient`       |       |
+| `fvSolution`, `blockMesh`, `snappyHexMesh`            | `context.method` = `FVM`                 |       |
+| `μ` / `nu` value found in `transportProperties`       | `context.parameters.kinematic_viscosity` |       |
+| `ρ` / `rho` value found in `thermophysicalProperties` | `context.parameters.density`             |       |
+
+## Flow type for fluid bundles
+
+`context.operating_regime` must be one of three names. Two range checks take their limits from it.
+
+| `context.operating_regime` | Use it for                                                         |
+| -------------------------- | ------------------------------------------------------------------ |
+| `internal_pipe_flow`       | Flow inside pipes, ducts and closed channels, below 50 m/s         |
+| `external_aerodynamics`    | Subsonic air flow around a body                                    |
+| `atmospheric_water_flow`   | Open-channel or low-pressure water flow, near atmospheric pressure |
+
+- Decide it from the geometry, not from the turbulence model. Laminar or turbulent is not a flow type; put it in `scenario`.
+- **Ask the caller to confirm it.** A flow type you inferred needs an `llm_inferred` entry, and the engine then holds the result (`escalate`) whatever the checks find. A flow type the caller stated or confirmed needs no entry.
+- If none fits (a closed cavity, supersonic flow), tell the caller. The range checks cannot run and the result is held. Do not declare the nearest name to get an `accept`.
+- For structural and thermal bundles the field is free text.
 
 ## `context_provenance` — admitted paths and tags
 
@@ -161,7 +174,7 @@ When a field value was inferred by you (the agent) rather than explicitly provid
 **Tags:**
 
 - `llm_inferred` — you derived the value from heuristics or pattern matching.
-- `llm_normalized` — the caller stated a value but you converted or canonicalized it (e.g. "Laminar" → `laminar`).
+- `llm_normalized` — the caller stated a value but you converted or canonicalized it (e.g. "steady-state" → `steady`).
 
 **NOT admitted for provenance** (do not declare provenance entries for these):
 
@@ -195,7 +208,9 @@ The bundle is ready when:
 
 ## Examples
 
-### Example 1 — OpenFOAM lid-driven cavity, inferred regime
+### Example 1 — OpenFOAM laminar pipe flow, flow type confirmed
+
+The caller confirmed that this is flow inside a pipe, so `operating_regime` needs no provenance entry. The time basis was inferred from the solver name, so it does; it does not affect the verdict. This bundle is accepted.
 
 ```json
 {
@@ -204,34 +219,33 @@ The bundle is ready when:
   "mode": "instant",
   "result_source": "openfoam-2406",
   "context": {
-    "scenario": "lid-driven-cavity-Re100",
+    "scenario": "pipe-re1000",
     "method": "FVM",
-    "operating_regime": "laminar",
+    "operating_regime": "internal_pipe_flow",
     "time_basis": "steady",
-    "fluid_id": "air_dry",
+    "fluid_id": "water_liquid",
     "claimed_units": {
-      "velocity": "m/s",
-      "pressure": "Pa"
+      "length": "m",
+      "velocity": "m/s"
     }
   },
   "context_provenance": [
-    { "path": "context.operating_regime", "tag": "llm_inferred" },
     { "path": "context.time_basis", "tag": "llm_inferred" }
   ],
   "evidence": [
     {
-      "id": "centerline_velocity",
-      "kind": "series",
+      "id": "velocity_profile",
+      "kind": "table",
       "role": "primary_result",
       "format": "json",
       "schema": {
-        "x": "number",
+        "r": { "type": "number", "role": "length" },
         "u": { "type": "number", "role": "velocity" }
       },
       "value": [
-        { "x": 0.0, "u": 0.0 },
-        { "x": 0.5, "u": 0.22 },
-        { "x": 1.0, "u": 0.0 }
+        { "r": 0.0, "u": 0.1 },
+        { "r": 0.005, "u": 0.075 },
+        { "r": 0.01, "u": 0.0 }
       ]
     }
   ],
@@ -239,16 +253,16 @@ The bundle is ready when:
     {
       "id": "c1",
       "kind": "range",
-      "subject": "centerline_velocity.u",
-      "expectation": "centerline velocity stays within the expected laminar cavity band for Re=100"
+      "subject": "velocity_profile.u",
+      "expectation": "velocity stays within the bounds for pipe flow"
     }
   ]
 }
 ```
 
-### Example 2 — Fluent turbulent pipe flow, kinematic viscosity read from file
+### Example 2 — Fluent turbulent pipe flow, flow type inferred
 
-The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`. Kinematic viscosity was read directly from the config, so it does not need a provenance entry. Operating regime was inferred from `Re > 4000`, so it does.
+The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`. Kinematic viscosity was read directly from the config, so it does not need a provenance entry. The flow type was inferred from the mesh label, so it does. **This bundle is held (`escalate`) for that reason alone**; with the caller's confirmation, remove the entry and it is accepted.
 
 ```json
 {
@@ -257,16 +271,16 @@ The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`.
   "mode": "instant",
   "result_source": "ansys-fluent-2024r1",
   "context": {
-    "scenario": "pipe-Re12000",
+    "scenario": "pipe-re12000",
     "method": "FVM",
-    "operating_regime": "turbulent",
+    "operating_regime": "internal_pipe_flow",
     "time_basis": "steady",
-    "claimed_units": {
-      "velocity": "m/s",
-      "pressure": "Pa"
-    },
     "parameters": {
       "kinematic_viscosity": 1.5e-5
+    },
+    "claimed_units": {
+      "length": "m",
+      "velocity": "m/s"
     }
   },
   "context_provenance": [
@@ -275,17 +289,18 @@ The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`.
   "evidence": [
     {
       "id": "axial_velocity_profile",
-      "kind": "series",
+      "kind": "table",
       "role": "primary_result",
       "format": "json",
       "schema": {
-        "r": "number",
-        "u_axial": { "type": "number", "role": "velocity" }
+        "r": { "type": "number", "role": "length" },
+        "u": { "type": "number", "role": "velocity" }
       },
       "value": [
-        { "r": 0.0, "u_axial": 1.21 },
-        { "r": 0.025, "u_axial": 1.17 },
-        { "r": 0.05, "u_axial": 0.98 }
+        { "r": 0.0, "u": 2.25 },
+        { "r": 0.025, "u": 2.02 },
+        { "r": 0.045, "u": 1.58 },
+        { "r": 0.05, "u": 0.0 }
       ]
     }
   ],
@@ -293,8 +308,8 @@ The solver log shows `nu = 1.5e-5 m²/s` and the mesh is labeled `pipe-Re12000`.
     {
       "id": "c1",
       "kind": "range",
-      "subject": "axial_velocity_profile.u_axial",
-      "expectation": "axial velocity profile is consistent with fully developed turbulent pipe flow at Re=12000"
+      "subject": "axial_velocity_profile.u",
+      "expectation": "axial velocity stays within the bounds for pipe flow"
     }
   ]
 }
