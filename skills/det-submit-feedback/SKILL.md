@@ -99,11 +99,11 @@ Authorization: Bearer det_…
 Content-Type: application/json
 
 {
-  "scope": { "kind": "check", "checkId": "reynolds-number-regime" },
+  "scope": { "kind": "check", "checkId": "range.order_of_magnitude" },
   "action": "override",
   "targetStatus": "pass",
-  "note": "Re computed with corrected viscosity value; regime is confirmed laminar.",
-  "idempotencyKey": "reviewer-jdoe-report-5f1c-check-rn-1"
+  "note": "22.5 m/s is the stated inlet speed of this line: above the usual band, and expected.",
+  "idempotencyKey": "reviewer-jdoe-report-5f1c-check-oom-1"
 }
 ```
 
@@ -119,11 +119,11 @@ Content-Type: application/json
     "arguments": {
       "reportId": "5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a",
       "payload": {
-        "scope": { "kind": "check", "checkId": "reynolds-number-regime" },
+        "scope": { "kind": "check", "checkId": "range.order_of_magnitude" },
         "action": "override",
         "targetStatus": "pass",
-        "note": "Re computed with corrected viscosity value; regime is confirmed laminar.",
-        "idempotencyKey": "reviewer-jdoe-report-5f1c-check-rn-1"
+        "note": "22.5 m/s is the stated inlet speed of this line: above the usual band, and expected.",
+        "idempotencyKey": "reviewer-jdoe-report-5f1c-check-oom-1"
       }
     }
   }
@@ -141,11 +141,11 @@ On success (HTTP `200` / MCP `isError: false`):
   "event": {
     "id": "fev_…",
     "reportId": "5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a",
-    "scope": { "kind": "check", "checkId": "reynolds-number-regime" },
+    "scope": { "kind": "check", "checkId": "range.order_of_magnitude" },
     "action": "override",
     "targetStatus": "pass",
-    "note": "Re computed with corrected viscosity value; regime is confirmed laminar.",
-    "idempotencyKey": "reviewer-jdoe-report-5f1c-check-rn-1",
+    "note": "22.5 m/s is the stated inlet speed of this line: above the usual band, and expected.",
+    "idempotencyKey": "reviewer-jdoe-report-5f1c-check-oom-1",
     "createdAt": "2026-05-08T12:00:00.000Z"
   },
   "outcome": "inserted"   // "inserted" | "idempotent_replay"
@@ -238,7 +238,7 @@ A reviewer overrides a failing tolerance check and records the accepted toleranc
     "arguments": {
       "reportId": "a2b3c4d5-e6f7-8901-abcd-ef1234567890",
       "payload": {
-        "scope": { "kind": "check", "checkId": "eos-consistency" },
+        "scope": { "kind": "check", "checkId": "consistency.equation_of_state" },
         "action": "override",
         "targetStatus": "pass",
         "parameterName": "eos_tolerance",
@@ -260,7 +260,7 @@ A reviewer overrides a failing tolerance check and records the accepted toleranc
       "event": {
         "id": "fev_02ab…",
         "reportId": "a2b3c4d5-e6f7-8901-abcd-ef1234567890",
-        "scope": { "kind": "check", "checkId": "eos-consistency" },
+        "scope": { "kind": "check", "checkId": "consistency.equation_of_state" },
         "action": "override",
         "targetStatus": "pass",
         "parameterName": "eos_tolerance",

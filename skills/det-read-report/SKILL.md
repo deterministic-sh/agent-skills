@@ -122,16 +122,16 @@ A successful response has this shape (CLI `--json`, HTTP 200 / MCP `isError: fal
     "summary": {
       "total_checks": 21,
       "overall_status": "fail",      // "pass" | "fail" | "uncertain"
-      "definitive_passes": 3,
+      "definitive_passes": 4,
       "definitive_failures": 2,
-      "uncertain": 0,
-      "not_run": 16,
+      "uncertain": 2,
+      "not_run": 13,
       "timeouts": 0
     },
     "recommendation": {
       "action": "reject",            // "accept" | "escalate" | "reject"
-      "reason": "2 definitive failure(s)",
-      "escalation_triggers": []
+      "reason": "2 check(s) failed",
+      "escalation_triggers": ["convergence.residual_trend", "range.regime_specific_bounds"]
     },
     "checks": [
       {
@@ -146,7 +146,7 @@ A successful response has this shape (CLI `--json`, HTTP 200 / MCP `isError: fal
         "category": "conservation",
         "severity": "high",
         "status": "not_run",
-        "not_run_reason": "missing_required_artifact",
+        "not_run_reason": "not_applicable",
         "evidence": "no field maps to mass_flow_rate or mass role"
       }
       // …
@@ -224,17 +224,25 @@ export DETERMINISTIC_API_KEY=det_…
 det get report 5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a
 ```
 
-Expected TTY output (approximate):
+Expected TTY output (abbreviated):
 
 ```
-Report  5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a
-Status  fail (reject)
-Domain  fluid-simulation  Mode instant
+Report      5f1c6e9e-1e0a-4f84-9a1e-a14b60bb3f6a
+Created     2026-05-08T12:00:00.000Z
+Domain      fluid-simulation
+
+Overall status fail
+
+Validation report
+  recommendation: reject — 2 check(s) failed
+  summary: total=21 pass=4 fail=2 uncertain=2 not_run=13 overall=fail
+  escalation: convergence.residual_trend, range.regime_specific_bounds
 
 Checks
-  ✗ range.regime_specific_bounds [high]  Velocity outside the limits for internal_pipe_flow
-  ✓ mass-conservation [major]          Net mass flux within tolerance
-  ✗ pressure-continuity [major]        Pressure residual did not converge
+  - convergence.residual_trend: fail
+    residuals not decreasing: slope=4.000e-4 (non-negative)
+  - range.regime_specific_bounds: fail
+    1 regime-bound violation(s): u_ms: row 4 value 71.1 outside [-50, 50] for internal_pipe_flow velocity
 ```
 
 CLI exits `1` when `recommendation` is `reject` or `escalate`.
@@ -254,12 +262,12 @@ header = "Authorization: Bearer ${DETERMINISTIC_API_KEY}"
 CURLCFG
 )
 
-STATUS=$(echo "$RESPONSE" | jq -r '.summary.overall_status')
+STATUS=$(echo "$RESPONSE" | jq -r '.report.summary.overall_status')
 echo "Validation status: $STATUS"
 
 if [ "$STATUS" != "pass" ]; then
   echo "Failing checks:"
-  echo "$RESPONSE" | jq -r '.checks[] | select(.status == "fail") | "  \(.id) — \(.message)"'
+  echo "$RESPONSE" | jq -r '.report.checks[] | select(.status == "fail") | "  \(.id) — \(.evidence)"'
   exit 1
 fi
 ```
@@ -283,12 +291,16 @@ fi
   "jsonrpc": "2.0",
   "id": 2,
   "result": {
-    "content": [{ "type": "text", "text": "Report a2b3… status: pass (accept). 4/4 checks passed." }],
+    "content": [{ "type": "text", "text": "report a2b3…: status=pass" }],
     "structuredContent": {
       "reportId": "a2b3c4d5-e6f7-8901-abcd-ef1234567890",
-      "summary": { "overall_status": "pass", "definitive_passes": 4, "definitive_failures": 0, "uncertain": 0, "not_run": 0, "timeouts": 0 },
-      "recommendation": { "action": "accept" },
-      "checks": [ /* … */ ]
+      "status": "success",
+      "overallStatus": "pass",
+      "report": {
+        "summary": { "total_checks": 21, "overall_status": "pass", "definitive_passes": 6, "definitive_failures": 0, "uncertain": 0, "not_run": 15, "timeouts": 0 },
+        "recommendation": { "action": "accept" },
+        "checks": [ /* … */ ]
+      }
     }
   }
 }

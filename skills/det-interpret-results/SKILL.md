@@ -35,13 +35,13 @@ Analyze a Deterministic validation report and answer the four standard post-vali
 
 1. **Read `report.summary.overall_status` and `report.recommendation.action`.** These are the top-level verdicts. Derive the ship decision from them (see table below).
 
-2. **Collect failing checks.** Filter `checks[]` where `status === "fail"`. List all failures — there is no severity field on checks.
+2. **Collect failing checks.** Filter `checks[]` where `status === "fail"`. List all failures, most severe first: each check has a `severity`.
 
 3. **Collect uncertain and not-run checks.** These represent coverage gaps — places where the engine could not reach a verdict or chose not to run.
 
 4. **Identify timeout checks.** Checks with `status === "timeout"` are treated as `uncertain` for claim derivation but are a distinct signal: they indicate the check started but exceeded its time budget. Note both `expected_ms` and `timeout_reason` if present.
 
-5. **Map check IDs to domain-specific meaning.** Use the check `id`, `message`, and `evidence` fields to explain what the failure means in terms the caller's domain.
+5. **Map check IDs to domain-specific meaning.** Use the check `id` and `evidence` fields to explain what the failure means in the terms of the caller's domain.
 
 6. **Produce a prioritized action list.** Order: `fail` checks first → `uncertain` items requiring human review → coverage gaps (`not_run` and `timeout`).
 
@@ -81,13 +81,13 @@ A single sentence stating whether the results are safe to ship, and why.
 For each failing check:
 
 - Check ID and status
-- What the check tests (inferred from `id` and `message`)
-- The specific finding from `message`
-- Which evidence items were involved (`evidence[]`)
+- What the check tests (from its `id`; the domain reference below describes each check)
+- The specific finding, from `evidence` (one line of text)
+- Which evidence items it read, from `evidence_bindings[].artifact_ids`
 
 ### 3. What to fix first
 
-The most impactful failing check (based on `id` and `message`), with a brief description of the likely root cause and what kind of change would address it.
+The most impactful failing check (based on `severity` and `evidence`), with a brief description of the likely root cause and what kind of change would address it.
 
 ### 4. Coverage gaps
 
@@ -109,83 +109,54 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 ## Examples
 
-### Example 1 — Fail with two critical checks
+### Example 1 — Fail with two failed checks
 
-**Input report summary:**
+**Input report** (abbreviated: the checks that passed or had nothing sent for them are left out):
 
 ```jsonc
 {
   "summary": {
+    "total_checks": 21,
     "overall_status": "fail",
-    "definitive_passes": 2,
+    "definitive_passes": 4,
     "definitive_failures": 2,
-    "uncertain": 0,
-    "not_run": 1,
+    "uncertain": 2,
+    "not_run": 13,
     "timeouts": 0
   },
-  "recommendation": { "action": "reject" },
+  "recommendation": { "action": "reject", "reason": "2 check(s) failed" },
   "checks": [
     {
+      "id": "convergence.residual_magnitude",
+      "severity": "high",
+      "status": "uncertain",
+      "uncertain_reason": "partial_evidence",
+      "evidence": "residual converged but its final value exceeds soft threshold 0.0001 (row 7 value 0.0048)"
+    },
+    {
+      "id": "convergence.residual_trend",
+      "severity": "high",
+      "status": "fail",
+      "evidence": "residuals not decreasing: slope=4.000e-4 (non-negative)"
+    },
+    {
+      "id": "range.order_of_magnitude",
+      "severity": "high",
+      "status": "uncertain",
+      "uncertain_reason": "out_of_expected_range",
+      "evidence": "value(s) outside normal-operating soft band: largest velocity magnitude 71.1 m/s (u_ms, row 4) outside soft band [0.015, 15]"
+    },
+    {
       "id": "range.regime_specific_bounds",
+      "severity": "high",
       "status": "fail",
       "evidence": "1 regime-bound violation(s): u_ms: row 4 value 71.1 outside [-50, 50] for internal_pipe_flow velocity"
     },
     {
-      "id": "pressure-continuity",
-      "status": "fail",
-      "message": "Pressure residual did not converge: final residual 1.2e-2 exceeds threshold 1e-4.",
-      "evidence": ["residuals"]
-    },
-    { "id": "mass-conservation", "status": "pass" },
-    { "id": "symmetry-plane", "status": "pass" },
-    { "id": "consistency.boundary_condition", "status": "not_run", "not_run_reason": "not_configured" }
-  ]
-}
-```
-
-**Analysis output:**
-
-**Ship decision:** Do not ship. Two checks failed: a velocity is outside the limits of the declared flow type, and the pressure residual did not converge.
-
-**What failed and why:**
-
-1. `range.regime_specific_bounds` [fail] — This check compares each value with the limits of the declared `operating_regime`. The bundle declares `internal_pipe_flow`, which allows up to 50 m/s, and row 4 holds 71.1 m/s. Either the result is wrong or the bundle names the wrong flow type.
-2. `pressure-continuity` [fail] — This check verifies that the solver reached a converged pressure field. The final residual (1.2e-2) is two orders of magnitude above the required threshold (1e-4). Unconverged pressure fields can produce locally plausible but globally incorrect velocity distributions.
-
-**What to fix first:** Ask the caller what was simulated. If it was air around a body, the flow type is wrong: declare `external_aerodynamics` and re-validate. If it was flow in a pipe, check the units and the result. Do not change the flow type only to make the check pass.
-
-**Coverage gaps:**
-
-- `consistency.boundary_condition` [not_run] — not turned on: the bundle declares no boundary values. Declare the stated ones to compare them with the result.
-
----
-
-### Example 2 — Pass with one uncertain check
-
-**Input report summary:**
-
-```jsonc
-{
-  "summary": {
-    "overall_status": "uncertain",
-    "definitive_passes": 5,
-    "definitive_failures": 0,
-    "uncertain": 1,
-    "not_run": 0,
-    "timeouts": 0
-  },
-  "recommendation": { "action": "escalate" },
-  "checks": [
-    { "id": "mass-conservation", "status": "pass" },
-    { "id": "reynolds-number-regime", "status": "pass" },
-    { "id": "pressure-continuity", "status": "pass" },
-    { "id": "symmetry-plane", "status": "pass" },
-    { "id": "boundary-layer-resolution", "status": "pass" },
-    {
-      "id": "eos-consistency",
-      "status": "uncertain",
-      "message": "Equation-of-state consistency could not be determined: density evidence item is absent. Provide 'density_field' evidence to resolve.",
-      "evidence": []
+      "id": "consistency.boundary_condition",
+      "severity": "medium",
+      "status": "not_run",
+      "not_run_reason": "not_configured"
     }
   ]
 }
@@ -193,14 +164,66 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 **Analysis output:**
 
-**Ship decision:** Do not ship without human review. All checks passed except `eos-consistency`, which reached `uncertain` due to missing evidence. The overall recommendation is `escalate`.
+**Ship decision:** Do not ship. Two checks failed: a velocity is outside the limits of the declared flow type, and the solver residuals rise instead of falling.
 
-**What failed and why:** No checks failed outright.
+**What failed and why:**
+
+1. `range.regime_specific_bounds` [fail] — This check compares each value with the limits of the declared `operating_regime`. The bundle declares `internal_pipe_flow`, which allows up to 50 m/s, and row 4 holds 71.1 m/s. Either the result is wrong or the bundle names the wrong flow type.
+2. `convergence.residual_trend` [fail] — This check fits a line through the residual history, which must fall. It rises, so the solver was moving away from a solution when it stopped.
+
+**What to fix first:** The residuals. A result from a run that is not converging cannot be relied on, and the high velocity may come from the same cause. Find out why the solver diverges, rerun it and re-validate. If the velocity is still above the limit, ask the caller what was simulated: for air around a body, declare `external_aerodynamics`. Do not change the flow type only to make the check pass.
+
+**Coverage gaps:**
+
+- `convergence.residual_magnitude` [uncertain] — the last residual, 0.0048, is above the 0.0001 target. Same cause as the failed trend.
+- `range.order_of_magnitude` [uncertain] — the same 71.1 m/s, against the usual range for pipe flow.
+- 13 of 21 checks did not run. One is `consistency.boundary_condition` [not_run]: not turned on, because the bundle declares no boundary values. Declare the stated ones to compare them with the result.
+
+---
+
+### Example 2 — One uncertain check
+
+**Input report** (abbreviated in the same way):
+
+```jsonc
+{
+  "summary": {
+    "total_checks": 21,
+    "overall_status": "uncertain",
+    "definitive_passes": 5,
+    "definitive_failures": 0,
+    "uncertain": 1,
+    "not_run": 15,
+    "timeouts": 0
+  },
+  "recommendation": {
+    "action": "escalate",
+    "reason": "1 uncertain check(s) require review",
+    "escalation_triggers": ["range.order_of_magnitude"]
+  },
+  "checks": [
+    {
+      "id": "range.order_of_magnitude",
+      "severity": "high",
+      "status": "uncertain",
+      "uncertain_reason": "out_of_expected_range",
+      "evidence": "value(s) outside normal-operating soft band: largest velocity magnitude 22.5 m/s (u_ms, row 0) outside soft band [0.015, 15]"
+    },
+    { "id": "range.regime_specific_bounds", "severity": "high", "status": "pass" }
+  ]
+}
+```
+
+**Analysis output:**
+
+**Ship decision:** Do not ship without human review. Nothing failed, but `range.order_of_magnitude` is `uncertain`, so the recommendation is `escalate`.
+
+**What failed and why:** No checks failed.
 
 **Uncertain checks requiring attention:**
 
-- `eos-consistency` [uncertain] — The check needs a `density_field` evidence item to verify equation-of-state consistency. The evidence item was absent from the bundle. Either add the density field evidence and re-validate, or have a reviewer confirm it is not applicable for this simulation via `det-submit-feedback`.
+- `range.order_of_magnitude` [uncertain] — The fastest velocity, 22.5 m/s, is above the usual range for pipe flow (0.015 to 15 m/s) and inside the hard limit of 50 m/s. It may be right for this line, or it may be a unit or setup mistake.
 
-**What to fix first:** Add a `density_field` evidence item to the bundle inline and re-submit. If density is not available, route to a human reviewer with `det-submit-feedback` using `action: "annotate"` and a note explaining why the field is absent.
+**What to fix first:** Compare 22.5 m/s with the inlet speed the caller stated. If they differ, correct the setup and re-validate. If they agree, have a reviewer record that with `det-submit-feedback`.
 
-**Coverage gaps:** None beyond the uncertain check documented above.
+**Coverage gaps:** 15 of 21 checks did not run, because nothing was sent for them or they were not turned on. The bundle holds one velocity table, so convergence and mass conservation were not checked.

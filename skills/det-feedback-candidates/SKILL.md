@@ -112,7 +112,7 @@ Response shape (HTTP `200` / MCP `isError: false`, `structuredContent`):
       "scenario": "pipe-re1000",
       "regime": "internal_pipe_flow",
       "scopeKind": "check",      // "check" | "claim"
-      "scopeId": "reynolds-number-regime",
+      "scopeId": "consistency.equation_of_state",
       "parameterName": "eos_tolerance",
       "totalEvents": 12,
       "actions": {
@@ -198,7 +198,7 @@ Example output (abbreviated):
       "scenario": null,
       "regime": null,
       "scopeKind": "check",
-      "scopeId": "eos-consistency",
+      "scopeId": "consistency.equation_of_state",
       "parameterName": "eos_tolerance",
       "totalEvents": 34,
       "actions": { "confirm": 8, "override": 24, "annotate": 2 },
@@ -215,13 +215,13 @@ Example output (abbreviated):
 }
 ```
 
-**Interpretation:** `eos-consistency` has been overridden 24 times out of 34 events. The median `eos_tolerance` recorded across all 34 events is `0.05`. This pattern suggests the check's default tolerance is tighter than what reviewers accept in practice. The `eos_tolerance` parameter could be a candidate for a rule-set calibration update.
+**Interpretation:** `consistency.equation_of_state` has been overridden 24 times out of 34 events. The median `eos_tolerance` recorded across all 34 events is `0.05`. This pattern suggests the check's default tolerance is tighter than what reviewers accept in practice. The `eos_tolerance` parameter could be a candidate for a rule-set calibration update.
 
 ---
 
 ### Example 2 — MCP query with scenario and regime filter
 
-An agent checks whether `reynolds-number-regime` has a history of overrides in one pipe-flow scenario specifically.
+An agent checks whether `range.order_of_magnitude` has a history of overrides in one pipe-flow scenario specifically.
 
 ```jsonc
 // MCP request
@@ -252,7 +252,7 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in o
           "scenario": "pipe-re1000",
           "regime": "internal_pipe_flow",
           "scopeKind": "check",
-          "scopeId": "reynolds-number-regime",
+          "scopeId": "range.order_of_magnitude",
           "parameterName": null,
           "totalEvents": 7,
           "actions": { "confirm": 6, "override": 0, "annotate": 1 },
@@ -265,4 +265,4 @@ An agent checks whether `reynolds-number-regime` has a history of overrides in o
 }
 ```
 
-**Interpretation:** `reynolds-number-regime` has 6 confirms and 0 overrides for this scenario/regime combination. Reviewers consistently agree with the automated verdict here — no calibration needed for this slice.
+**Interpretation:** `range.order_of_magnitude` has 6 confirms and 0 overrides for this scenario/regime combination. Reviewers consistently agree with the automated verdict here — no calibration needed for this slice.
