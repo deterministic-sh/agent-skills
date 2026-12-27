@@ -101,7 +101,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 | Domain                  | Alias                   | Checks | Reference                                         |
 | ----------------------- | ----------------------- | ------ | ------------------------------------------------- |
-| `fluid-simulation`      | `fluid_simulation`      | 21     | https://deterministic.sh/docs/domains/cfd/        |
+| `fluid-simulation`      | `fluid_simulation`      | 22     | https://deterministic.sh/docs/domains/cfd/        |
 | `structural-simulation` | `structural_simulation` | 22     | https://deterministic.sh/docs/domains/structural/ |
 | `thermal-simulation`    | `thermal_simulation`    | 16     | https://deterministic.sh/docs/domains/thermal/    |
 
@@ -116,12 +116,12 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 ```jsonc
 {
   "summary": {
-    "total_checks": 21,
+    "total_checks": 22,
     "overall_status": "fail",
     "definitive_passes": 4,
     "definitive_failures": 2,
     "uncertain": 2,
-    "not_run": 13,
+    "not_run": 14,
     "timeouts": 0
   },
   "recommendation": { "action": "reject", "reason": "2 check(s) failed" },
@@ -177,7 +177,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 - `convergence.residual_magnitude` [uncertain] — the last residual, 0.0048, is above the 0.0001 target. Same cause as the failed trend.
 - `range.order_of_magnitude` [uncertain] — the same 71.1 m/s, against the usual range for pipe flow.
-- 13 of 21 checks did not run. One is `consistency.boundary_condition` [not_run]: not turned on, because the bundle declares no boundary values. Declare the stated ones to compare them with the result.
+- 14 of 22 checks did not run. One is `consistency.boundary_condition` [not_run]: not turned on, because the bundle declares no boundary values. Declare the stated ones to compare them with the result.
 
 ---
 
@@ -188,12 +188,12 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 ```jsonc
 {
   "summary": {
-    "total_checks": 21,
+    "total_checks": 22,
     "overall_status": "uncertain",
     "definitive_passes": 5,
     "definitive_failures": 0,
     "uncertain": 1,
-    "not_run": 15,
+    "not_run": 16,
     "timeouts": 0
   },
   "recommendation": {
@@ -226,4 +226,4 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 **What to fix first:** Compare 22.5 m/s with the inlet speed the caller stated. If they differ, correct the setup and re-validate. If they agree, have a reviewer record that with `det-submit-feedback`.
 
-**Coverage gaps:** 15 of 21 checks did not run, because nothing was sent for them or they were not turned on. The bundle holds one velocity table, so convergence and mass conservation were not checked.
+**Coverage gaps:** 16 of 22 checks did not run, because nothing was sent for them or they were not turned on. The bundle holds one velocity table, so convergence and mass conservation were not checked.

@@ -120,12 +120,12 @@ A successful response has this shape (CLI `--json`, HTTP 200 / MCP `isError: fal
   "overallStatus": "fail",
   "report": {
     "summary": {
-      "total_checks": 21,
+      "total_checks": 22,
       "overall_status": "fail",      // "pass" | "fail" | "uncertain"
       "definitive_passes": 4,
       "definitive_failures": 2,
       "uncertain": 2,
-      "not_run": 13,
+      "not_run": 14,
       "timeouts": 0
     },
     "recommendation": {
@@ -208,7 +208,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 
 | Domain                  | Alias                   | Checks | Reference                                         |
 | ----------------------- | ----------------------- | ------ | ------------------------------------------------- |
-| `fluid-simulation`      | `fluid_simulation`      | 21     | https://deterministic.sh/docs/domains/cfd/        |
+| `fluid-simulation`      | `fluid_simulation`      | 22     | https://deterministic.sh/docs/domains/cfd/        |
 | `structural-simulation` | `structural_simulation` | 22     | https://deterministic.sh/docs/domains/structural/ |
 | `thermal-simulation`    | `thermal_simulation`    | 16     | https://deterministic.sh/docs/domains/thermal/    |
 
@@ -235,7 +235,7 @@ Overall status fail
 
 Validation report
   recommendation: reject — 2 check(s) failed
-  summary: total=21 pass=4 fail=2 uncertain=2 not_run=13 overall=fail
+  summary: total=22 pass=4 fail=2 uncertain=2 not_run=14 overall=fail
   escalation: convergence.residual_trend, range.regime_specific_bounds
 
 Checks
@@ -297,7 +297,7 @@ fi
       "status": "success",
       "overallStatus": "pass",
       "report": {
-        "summary": { "total_checks": 21, "overall_status": "pass", "definitive_passes": 6, "definitive_failures": 0, "uncertain": 0, "not_run": 15, "timeouts": 0 },
+        "summary": { "total_checks": 22, "overall_status": "pass", "definitive_passes": 6, "definitive_failures": 0, "uncertain": 0, "not_run": 16, "timeouts": 0 },
         "recommendation": { "action": "accept" },
         "checks": [ /* … */ ]
       }
