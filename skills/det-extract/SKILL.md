@@ -96,6 +96,26 @@ The `det extract` page at https://deterministic.sh/docs/cli/extract/ documents t
    - Each inline evidence item's `value`, serialized as JSON, may be at most 1 MiB (1,048,576 bytes) on every plan, and the whole request must fit your plan's body cap. If the extract is larger, re-run with a coarser `--surface`, fewer `--fields`, or a `--probe` line until it fits.
    - Do not split one table across evidence items: items are not recombined, so a check would read one piece and leave the rest unchecked.
 
+## Read the settings of an OpenFOAM case
+
+Use this to compare what a run used with what the task asked for. It needs a version of `@deterministic-sh/cli` after 0.0.1-alpha.14.
+
+```bash
+det extract <case> --settings --out settings.json
+```
+
+- It takes only `--out`. Without it, the JSON goes to stdout.
+- Copy `evidence` and `claimed_units` into the request unchanged. Do not retype or correct a value.
+- Take the stated values from the task text, never from the case or from this output.
+- Fluid: state them in `user_check_overrides["consistency.boundary_condition"].boundary_conditions`. Solids: state them in `context.expected_ranges`.
+- State every requirement of the task that this comparison covers: inlet velocity, viscosity, material values, mesh size. Do this also when the setting is under `not_read`. The engine then holds the request (`escalate`, `missing_required_field`) and names what is missing. If you drop the requirement, the request can get `accept` although nothing compared it.
+- Use the column name that the reader would have used. Fluid, as `field`: `<patch>_velocity_x` (`_y`, `_z`), `kinematic_viscosity`, `dynamic_viscosity`, `thermal_conductivity`, `density`, `specific_heat`, `mesh_size_x` (`_y`, `_z`). Solids, as `role`: `thermal_conductivity`, `density`, `specific_heat`, `length`. A range for `length` applies to all three mesh sizes, so send one request per direction with only that column.
+- If the task gives a dynamic viscosity and a density but the table has `kinematic_viscosity`, state the quotient of the two stated values.
+- Never invent a value for the table. Tell the user what was not read and why. The user can give the value from another trusted source, or decide to leave the requirement out. The verdict then does not cover it: say so.
+- Several solids: send one request per material, with only the columns of that region.
+- `accept` covers only the values that you stated. It says nothing about the results of the run.
+- Exit 2 with `nothing_read` means that no setting could be read. Do not fill in the table by hand.
+
 ## Output interpretation
 
 - `body.parquet` — rows are **points** (cell data is sampled to points); columns are `x,y,z` + exploded fields. IEEE 754 values (NaN/±Inf) are preserved exactly.

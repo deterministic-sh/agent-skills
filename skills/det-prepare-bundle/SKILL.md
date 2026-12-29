@@ -101,7 +101,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 Most checks read only the results, so they cannot notice a run that solved the wrong problem. When the caller has a problem statement, build one more small bundle that compares what the run reported with what the problem says. Full examples and outcomes: https://deterministic.sh/docs/concepts/state-the-problem/.
 
 - Use one table with one row and `role: primary_result`, in its own bundle. `consistency.boundary_condition` reads only the first primary table.
-- Read each reported value from the results (outlet mass flow, last position) or from the solver's material settings (viscosity, conductivity). **Never copy the stated value into the table**: it would always pass and prove nothing. If you cannot read a value from the run, leave it out and tell the caller.
+- Read each reported value from the results (outlet mass flow, last position) or from the solver's material settings (viscosity, conductivity). **Never copy the stated value into the table**: it would always pass and prove nothing. If you cannot read a value from the run, leave it out of the table, but still state the requirement: the engine then holds the bundle (`escalate`) and names what is missing. Tell the caller. Only the caller may decide to drop a requirement, and the verdict then does not cover it.
 - Take the stated value from the caller's problem statement. If a value is not stated, ask; do not guess it.
 - Ask the caller for the tolerance, or say which one you chose. It is absolute, in the column's unit. For a length, allow at least half a cell.
 - An `accept` means that these values agree, not that the setup is right.
