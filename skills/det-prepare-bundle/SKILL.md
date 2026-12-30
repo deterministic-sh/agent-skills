@@ -56,7 +56,7 @@ Supported `domain` values (canonical kebab-case ids). The snake_case alias is ac
 | ----------------------- | ----------------------- | ------ | ------------------------------------------------- |
 | `fluid-simulation`      | `fluid_simulation`      | 22     | https://deterministic.sh/docs/domains/cfd/        |
 | `structural-simulation` | `structural_simulation` | 22     | https://deterministic.sh/docs/domains/structural/ |
-| `thermal-simulation`    | `thermal_simulation`    | 16     | https://deterministic.sh/docs/domains/thermal/    |
+| `thermal-simulation`    | `thermal_simulation`    | 18     | https://deterministic.sh/docs/domains/thermal/    |
 
 <!-- domains-inventory:end -->
 
