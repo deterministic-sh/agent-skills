@@ -45,13 +45,15 @@ Analyze a Deterministic validation report and answer the four standard post-vali
 
 6. **Produce a prioritized action list.** Order: `fail` checks first → `uncertain` items requiring human review → coverage gaps (`not_run` and `timeout`).
 
-7. **Answer the four standard questions** (see Output section below).
+7. **Say whose limit an `accept` used.** `recommendation.caller_limited_checks` lists the checks that rest on a limit the request supplied, and `checks[].caller_limits` names the parameter. If the list is present, name each limit and its source. If you do not know the source, or an agent chose the limit, say so and ask a person to confirm it before anyone relies on the result.
+
+8. **Answer the four standard questions** (see Output section below).
 
 ## Ship decision table
 
 | `report.summary.overall_status` | `report.recommendation.action` | Decision                                                                                                                                                                    |
 | ------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pass`                          | `accept`                       | Safe to treat results as validated. Proceed.                                                                                                                                |
+| `pass`                          | `accept`                       | Safe to treat results as validated. Proceed. If `caller_limited_checks` is present, first say whose limits they are (step 7).                                               |
 | `fail`                          | `reject`                       | Do not ship. Fix failing checks and re-validate.                                                                                                                            |
 | `uncertain`                     | `escalate`                     | Do not ship without human review. If a check could not run on the data sent (it is in `escalation_triggers`), supply what it needs and re-validate, or route to a reviewer. |
 | `not_run`                       | `escalate`                     | Nothing was validated. Send the evidence or declarations the checks need and re-validate.                                                                                   |
@@ -74,7 +76,7 @@ Produce a structured analysis covering:
 
 ### 1. Ship decision
 
-A single sentence stating whether the results are safe to ship, and why.
+A single sentence stating whether the results are safe to ship, and why. If the report has `caller_limited_checks`, add one sentence that names those limits and says who supplied them.
 
 ### 2. What failed and why
 

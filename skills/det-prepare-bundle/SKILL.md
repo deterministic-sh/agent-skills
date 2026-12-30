@@ -144,6 +144,14 @@ Heat transfer (`thermal-simulation`), with one column of role `thermal_conductiv
 | `μ` / `nu` value found in `transportProperties`       | `context.parameters.kinematic_viscosity` |       |
 | `ρ` / `rho` value found in `thermophysicalProperties` | `context.parameters.density`             |       |
 
+## Limits: never invent one
+
+An acceptance limit you send (`allowable_stress_pa`, `displacement_fraction_limit`, `required_load_factor`, `damage_limit`, `temperature_limit_k`) can pass or fail its check, and the report labels it as the caller's. The engine cannot know that you made it up.
+
+- Take every limit from the user or from a document the user named. Say which one you used and where it came from.
+- If a limit is missing, say so and ask. Do not estimate one, take a typical value, or change one to get an `accept`.
+- Declare `context.material_id` when the user states the material. Without a known material, nothing independent tests a stress or temperature limit.
+
 ## Flow type for fluid bundles
 
 `context.operating_regime` must be one of three names. Two range checks take their limits from it.
