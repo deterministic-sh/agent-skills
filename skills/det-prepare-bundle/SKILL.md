@@ -146,10 +146,12 @@ Heat transfer (`thermal-simulation`), with one column of role `thermal_conductiv
 
 ## Limits: never invent one
 
-An acceptance limit you send (`allowable_stress_pa`, `displacement_fraction_limit`, `required_load_factor`, `damage_limit`, `temperature_limit_k`) can pass or fail its check, and the report labels it as the caller's. The engine cannot know that you made it up.
+An acceptance limit you send (`allowable_stress_pa`, `displacement_fraction_limit`, `required_load_factor`, `damage_limit`, `temperature_limit_k`) can pass or fail its check, and the report labels it as the caller's. The engine cannot know that you made it up unless you say so.
 
 - Take every limit from the user or from a document the user named. Say which one you used and where it came from.
 - If a limit is missing, say so and ask. Do not estimate one, take a typical value, or change one to get an `accept`.
+- State who chose each limit. Send an object in place of the number: `"allowable_stress_pa": { "value": 80000000, "origin": "document", "reference": "STR-0001 rev A" }`. The optional `reference` names the document and is accepted only with `document`.
+- Declare `ai_model` when you chose or estimated the value. Never declare `person` or `document` unless a person or a named document gave you the value. The check cannot pass or fail on a limit declared `ai_model`: such a result becomes `uncertain`. Details: https://deterministic.sh/docs/concepts/report-format/#who-chose-the-limit.
 - Declare `context.material_id` when the user states the material. Without a known material, nothing independent tests a stress or temperature limit.
 
 ## Flow type for fluid bundles

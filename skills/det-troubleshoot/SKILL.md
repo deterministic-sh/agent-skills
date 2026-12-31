@@ -236,6 +236,17 @@ Every evidence item requires at minimum: `id`, `kind`, `role`, `format`, and eit
 - `domain`: must be one of the supported domains (see Supported domains); a well-formed but unknown value is the service-time `422` with `details.domain`.
 - `mode`: `instant` and `flag` are accepted. `gate` parses but is rejected at service time.
 
+### Limit origin refused (`422 invalid_request`, `details.ingestionCode: "invalid_limit_origin"`)
+
+A limit in `user_check_overrides` can be a number or `{ "value", "origin", "reference"? }`. The request is refused before any check runs when the object is malformed. `details.field` and the message say where and why. Over MCP the code is at `structuredContent.error.cause.code`.
+
+- `origin` must be `person`, `document` or `ai_model`. `not_declared` is only for reports: to leave the origin out, send the plain number.
+- `value` must be a finite number, not a string.
+- `reference` is accepted only with `document`: 1 to 200 characters, not blank.
+- Only acceptance limits take an origin: `allowable_stress_pa`, `displacement_fraction_limit`, `required_load_factor`, `damage_limit` and `temperature_limit_k`, each on its own check. Check the spelling of the check id and the parameter.
+
+Keep the origin true when you fix it: `ai_model` when an agent chose the value. A `pass` or `fail` that rests on a limit declared `ai_model` becomes `uncertain` with `llm_parameter_dependency`. That is the intended result, not an error. Details: https://deterministic.sh/docs/concepts/report-format/#who-chose-the-limit.
+
 ### Artifact not found (`422 artifact_resolution_failed`)
 
 The `r2-artifact://` URI referenced in an evidence item could not be resolved. Staged uploads are not currently available on any plan, so every `r2-artifact://` reference fails this way today. Send the evidence inline in `value` instead, reduced with `det-extract` if an item is over the 1 MiB inline limit.
